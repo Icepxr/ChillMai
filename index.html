@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CHILLMAI · สำรวจความร้อนเชียงใหม่</title>
+<link rel="stylesheet" href="assets/leaflet.css"><link rel="stylesheet" href="assets/explore.css">
+<link rel="icon" href="assets/pin.png"><header><img class="brand" src="assets/chillmai.png" alt="CHILLMAI"><span>แผนที่ความร้อนเชียงใหม่</span><a href="atlas-2016.html">รายฤดู</a><a href="heat-report.html">NDVI / NDBI</a><a href="data/places.csv" download title="ดาวน์โหลดข้อมูล CSV"><i data-lucide="download"></i> CSV</a></header>
+<main><section>
+<div id="map"></div>
+<div class="tools"><select id="area" aria-label="พื้นที่"><option>ทั้งพื้นที่ศึกษา</option><option>คูเมือง</option><option>บริเวณ มช.</option><option>ย่านช้างคลาน</option></select><button id="home" title="คืนมุมมอง"><i data-lucide="locate-fixed"></i></button><button id="layers" title="ปรับชั้นแผนที่"><i data-lucide="layers"></i></button></div>
+<div id="panel" hidden>ความทึบของสี <input id="opacity" type="range" value="82"><label><input type="checkbox" checked id="roads"> ถนน</label><label><input type="checkbox" checked id="pins"> หมุด</label></div>
+<div class="legend"><b>อุณหภูมิพื้นผิว °C</b><div></div><small>≤30　 34　 38　 42　 46　 ≥50</small></div>
+<footer><div><button id="all">10 ปี</button><button id="play" title="เล่นย้อนหลัง"><i data-lucide="play"></i></button><input aria-label="ปี" type="range" id="year" min="1" max="10" value="10"><b id="period"></b></div><small>มีนาคม–พฤษภาคม · Landsat 7 / 8 / 9</small></footer>
+</section>
+<aside><div class="heading"><img src="assets/pin.png" alt=""><div><b>สำรวจจุดร้อน</b><small id="summary"></small></div></div><nav><button>สถานที่</button><button>เปรียบเทียบ</button><button>วิธีวัด</button></nav>
+<article id="browse"><div id="search"><i data-lucide="search"></i><input id="q" placeholder="ค้นหาโรงเรียน วัด หรือแหล่งท่องเที่ยว"></div>
+<div id="cats"><button>ทั้งหมด</button><button><i data-lucide="school"></i>โรงเรียน</button><button><i data-lucide="landmark"></i>ท่องเที่ยว</button></div>
+<div class="line"><b id="count"></b><select id="sort" aria-label="เรียงลำดับ"><option>ร้อนที่สุด</option><option>ร้อนซ้ำบ่อย</option><option>เย็นที่สุด</option></select></div>
+<div id="list"></div></article>
+<article id="detail" hidden></article><article id="compare" hidden></article>
+<article hidden id="method"><h2>อ่านแผนที่</h2><p>กรอบเส้นประคือขอบเขตสำรวจโดยประมาณ ไม่ใช่เขตปกครอง ช้างคลานครอบคลุมแนวไนท์บาซาร์ถึงถนนช้างคลานตอนใต้ ภาพเดิมคัดจากความชัดของคูเมืองและ มช. จึงอาจขาดข้อมูลในพื้นที่ใหม่</p>สีแสดงอุณหภูมิพื้นผิว ณ เวลาดาวเทียมผ่าน มี.ค.–พ.ค. 2016–2025 เฉพาะ 41 ภาพที่ผ่านเกณฑ์ เมฆและเงาเมฆถูกกรองพร้อมแนวกันชนเมฆ 1 กม. สีเทาคือช่องไม่มีข้อมูล ภาพฐาน Landsat 9 วันที่ 27 เม.ย. 2025
+<h3>รอบสถานที่ 150 เมตร</h3>ใช้หมุดหรือค่าเฉลี่ยพิกัดแนวขอบสถานที่เป็นศูนย์กลาง หามัธยฐานภาพแต่ละปีรายช่อง แล้วหามัธยฐานในวงเมื่อมีข้อมูลอย่างน้อยครึ่งวง สรุปสิบปีด้วยมัธยฐานของปีที่ใช้ได้อย่างน้อย 8 ปี แผนที่สิบปีคำนวณแยกรายช่อง เกณฑ์ 45°C ใช้นับปีที่พื้นผิวร้อน ไม่ใช่เกณฑ์อันตรายต่อคน
+<h3>ข้อจำกัด</h3>กริดประมาณ 30 ม. ความละเอียดความร้อนต้นทาง 60–100 ม. จึงรวมอาคาร ถนน และต้นไม้ใกล้เคียง ผลนี้ระบุอุณหภูมิอากาศ จำนวนคน หรือความร้อนช่วงกลางคืนไม่ได้
+<p>หมุดจาก OpenStreetMap เฉพาะจุดและแนวปิดที่มีชื่อในกรอบภาพ รวมโรงเรียน วัด พิพิธภัณฑ์ จุดชมวิว และสถานที่น่าสนใจ อาจมีชื่อซ้ำหรือสถานที่ตกหล่น ใช้ตำแหน่งปัจจุบันเทียบย้อนหลัง</p>
+<a href="https://download.geofabrik.de/asia/thailand.html">Geofabrik / OSM</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a> · <a href="data/landsat-history.json">รายการภาพ USGS</a></article>
+</aside></main>
+<script src="assets/leaflet.js"></script><script src="assets/icons.js"></script><script src="data/streets.js"></script><script src="data/places.js"></script><script src="assets/explore.js"></script></html>

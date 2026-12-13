@@ -1,0 +1,2583 @@
+{
+  "metadata": {
+    "title": "COOL CHIANG MAI Landsat Hot-Season Surface Temperature",
+    "generatedAt": "2026-09-11T17:18:01.548252+00:00",
+    "period": "2006-2025",
+    "season": "March-May",
+    "metric": "Land Surface Temperature (LST), degrees Celsius",
+    "collection": "USGS Landsat Collection 2 Level-2 Surface Temperature",
+    "delivery": "Microsoft Planetary Computer STAC API",
+    "spatialResolutionMeters": 30,
+    "method": "Annual median of scene-level zone medians from up to two Tier 1 scenes nearest mid-month in March-May, limited to scenes below 20% scene cloud. QA_PIXEL fill, dilated cloud, cirrus, cloud, cloud-shadow and snow bits are removed; pixels within 1 km of detected cloud are removed with ST_CDIST. A scene is rejected when either AOI has less than 25% clear coverage or a physically implausible median below 20 C or above 65 C.",
+    "important": "LST is surface temperature at the Landsat overpass time, not near-surface air temperature. Year-to-year differences are observational and are not causal estimates of climate change.",
+    "mapTemperatureRangeC": [
+      24,
+      52
+    ],
+    "qualityControl": {
+      "maximumSceneCloudPercent": 20,
+      "minimumZoneClearFraction": 0.25,
+      "plausibleSceneMedianC": [
+        20,
+        65
+      ],
+      "cloudBufferKm": 1.0
+    },
+    "sources": [
+      {
+        "label": "USGS Landsat Collection 2 Surface Temperature",
+        "url": "https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature"
+      },
+      {
+        "label": "USGS Landsat Collection 2 QA bands",
+        "url": "https://www.usgs.gov/landsat-missions/landsat-collection-2-quality-assessment-bands"
+      },
+      {
+        "label": "USGS Landsat Collection 2 known issues",
+        "url": "https://www.usgs.gov/landsat-missions/landsat-collection-2-known-issues"
+      },
+      {
+        "label": "Landsat 8-9 Level-2 dataset DOI",
+        "url": "https://doi.org/10.5066/P9OGBGM6"
+      },
+      {
+        "label": "Landsat 7 Level-2 dataset DOI",
+        "url": "https://doi.org/10.5066/P9C7I13B"
+      },
+      {
+        "label": "Landsat 4-5 Level-2 dataset DOI",
+        "url": "https://doi.org/10.5066/P9IAXOVV"
+      },
+      {
+        "label": "Microsoft Planetary Computer STAC documentation",
+        "url": "https://planetarycomputer.microsoft.com/docs/quickstarts/reading-stac/"
+      }
+    ]
+  },
+  "map": {
+    "bounds": {
+      "west": 98.9365,
+      "south": 18.7765,
+      "east": 99.0005,
+      "north": 18.8155
+    },
+    "width": 238,
+    "height": 145,
+    "latestContext": {
+      "sceneId": "LC09_L2SP_131047_20250427_02_T1",
+      "date": "2025-04-27",
+      "platform": "landsat-9",
+      "cloudCover": 1.6,
+      "trueColorAsset": "assets/maps/landsat-2025-truecolor.jpg",
+      "ndviAsset": "assets/maps/ndvi-2025.png"
+    }
+  },
+  "zones": [
+    {
+      "id": "cmu",
+      "name": "มหาวิทยาลัยเชียงใหม่",
+      "shortName": "มช.",
+      "color": "#0b7a75",
+      "coordinates": [
+        [
+          98.939,
+          18.799
+        ],
+        [
+          98.9418,
+          18.7902
+        ],
+        [
+          98.9638,
+          18.7894
+        ],
+        [
+          98.9682,
+          18.798
+        ],
+        [
+          98.9636,
+          18.8082
+        ],
+        [
+          98.9525,
+          18.813
+        ],
+        [
+          98.943,
+          18.8096
+        ],
+        [
+          98.939,
+          18.799
+        ]
+      ]
+    },
+    {
+      "id": "old-city",
+      "name": "คูเมืองเชียงใหม่",
+      "shortName": "คูเมือง",
+      "color": "#d64b2a",
+      "coordinates": [
+        [
+          98.9801,
+          18.781
+        ],
+        [
+          98.9944,
+          18.781
+        ],
+        [
+          98.9944,
+          18.7964
+        ],
+        [
+          98.9801,
+          18.7964
+        ],
+        [
+          98.9801,
+          18.781
+        ]
+      ]
+    }
+  ],
+  "annual": [
+    {
+      "year": 2006,
+      "mapAsset": "assets/maps/lst-2006.png",
+      "scenes": [
+        {
+          "id": "LT05_L2SP_131047_20060314_02_T1",
+          "date": "2006-03-14",
+          "platform": "landsat-5",
+          "cloudCover": 4.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 37.88,
+              "p10C": 35.31,
+              "p90C": 40.36,
+              "minC": 29.92,
+              "maxC": 43.81,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 41.91,
+              "p10C": 40.68,
+              "p90C": 43.08,
+              "minC": 37.71,
+              "maxC": 44.48,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20060322_02_T1",
+          "date": "2006-03-22",
+          "platform": "landsat-7",
+          "cloudCover": 4.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 39.18,
+              "p10C": 34.97,
+              "p90C": 43.04,
+              "minC": 28.96,
+              "maxC": 46.9,
+              "clearPixelObservations": 5705,
+              "clearFraction": 0.788
+            },
+            "old-city": {
+              "medianC": 45.87,
+              "p10C": 43.61,
+              "p90C": 47.77,
+              "minC": 39.18,
+              "maxC": 50.75,
+              "clearPixelObservations": 2402,
+              "clearFraction": 0.795
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20060407_02_T1",
+          "date": "2006-04-07",
+          "platform": "landsat-7",
+          "cloudCover": 1.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 42.45,
+              "p10C": 38.05,
+              "p90C": 46.56,
+              "minC": 31.06,
+              "maxC": 50.99,
+              "clearPixelObservations": 5835,
+              "clearFraction": 0.806
+            },
+            "old-city": {
+              "medianC": 48.08,
+              "p10C": 45.32,
+              "p90C": 50.08,
+              "minC": 37.93,
+              "maxC": 52.52,
+              "clearPixelObservations": 2571,
+              "clearFraction": 0.851
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20060423_02_T1",
+          "date": "2006-04-23",
+          "platform": "landsat-7",
+          "cloudCover": 6.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 41.27,
+              "p10C": 36.14,
+              "p90C": 45.94,
+              "minC": 32.16,
+              "maxC": 52.12,
+              "clearPixelObservations": 6113,
+              "clearFraction": 0.845
+            },
+            "old-city": {
+              "medianC": 48.59,
+              "p10C": 46.05,
+              "p90C": 50.72,
+              "minC": 39.81,
+              "maxC": 53.34,
+              "clearPixelObservations": 2333,
+              "clearFraction": 0.772
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 40.23,
+          "p10C": 35.6,
+          "p90C": 45.05,
+          "minC": 28.96,
+          "maxC": 52.12,
+          "clearPixelObservations": 24891,
+          "sceneCount": 4
+        },
+        "old-city": {
+          "medianC": 46.97,
+          "p10C": 41.44,
+          "p90C": 49.7,
+          "minC": 37.71,
+          "maxC": 53.34,
+          "clearPixelObservations": 10327,
+          "sceneCount": 4
+        }
+      }
+    },
+    {
+      "year": 2007,
+      "mapAsset": "assets/maps/lst-2007.png",
+      "scenes": [
+        {
+          "id": "LE07_L2SP_131047_20070309_02_T1",
+          "date": "2007-03-09",
+          "platform": "landsat-7",
+          "cloudCover": 0.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 35.81,
+              "p10C": 31.97,
+              "p90C": 38.84,
+              "minC": 25.8,
+              "maxC": 42.59,
+              "clearPixelObservations": 6003,
+              "clearFraction": 0.829
+            },
+            "old-city": {
+              "medianC": 39.72,
+              "p10C": 37.4,
+              "p90C": 41.39,
+              "minC": 33.78,
+              "maxC": 44.16,
+              "clearPixelObservations": 2485,
+              "clearFraction": 0.823
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20070325_02_T1",
+          "date": "2007-03-25",
+          "platform": "landsat-7",
+          "cloudCover": 0.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 35.91,
+              "p10C": 33.04,
+              "p90C": 38.62,
+              "minC": 27.36,
+              "maxC": 41.68,
+              "clearPixelObservations": 6006,
+              "clearFraction": 0.83
+            },
+            "old-city": {
+              "medianC": 39.44,
+              "p10C": 37.55,
+              "p90C": 40.87,
+              "minC": 33.14,
+              "maxC": 43.05,
+              "clearPixelObservations": 2313,
+              "clearFraction": 0.766
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20070410_02_T1",
+          "date": "2007-04-10",
+          "platform": "landsat-7",
+          "cloudCover": 8.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 36.9,
+              "p10C": 33.67,
+              "p90C": 39.99,
+              "minC": 28.73,
+              "maxC": 43.74,
+              "clearPixelObservations": 5739,
+              "clearFraction": 0.793
+            },
+            "old-city": {
+              "medianC": 39.94,
+              "p10C": 38.08,
+              "p90C": 41.45,
+              "minC": 34.49,
+              "maxC": 44.14,
+              "clearPixelObservations": 1573,
+              "clearFraction": 0.521
+            }
+          }
+        },
+        {
+          "id": "LT05_L2SP_131047_20070418_02_T1",
+          "date": "2007-04-18",
+          "platform": "landsat-5",
+          "cloudCover": 18.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 41.2,
+              "p10C": 36.68,
+              "p90C": 44.68,
+              "minC": 31.33,
+              "maxC": 48.17,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 45.84,
+              "p10C": 43.85,
+              "p90C": 47.24,
+              "minC": 40.18,
+              "maxC": 48.81,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 36.41,
+          "p10C": 33.32,
+          "p90C": 42.41,
+          "minC": 25.8,
+          "maxC": 48.17,
+          "clearPixelObservations": 24986,
+          "sceneCount": 4
+        },
+        "old-city": {
+          "medianC": 39.83,
+          "p10C": 38.05,
+          "p90C": 46.41,
+          "minC": 33.14,
+          "maxC": 48.81,
+          "clearPixelObservations": 9392,
+          "sceneCount": 4
+        }
+      }
+    },
+    {
+      "year": 2008,
+      "mapAsset": "assets/maps/lst-2008.png",
+      "scenes": [
+        {
+          "id": "LT05_L2SP_131047_20080319_02_T1",
+          "date": "2008-03-19",
+          "platform": "landsat-5",
+          "cloudCover": 2.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 35.23,
+              "p10C": 32.3,
+              "p90C": 37.89,
+              "minC": 28.57,
+              "maxC": 41.67,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 40.17,
+              "p10C": 38.48,
+              "p90C": 41.42,
+              "minC": 34.92,
+              "maxC": 42.79,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LT05_L2SP_131047_20080404_02_T1",
+          "date": "2008-04-04",
+          "platform": "landsat-5",
+          "cloudCover": 5.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 43.68,
+              "p10C": 39.81,
+              "p90C": 46.97,
+              "minC": 33.12,
+              "maxC": 51.42,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 48.66,
+              "p10C": 46.77,
+              "p90C": 50.0,
+              "minC": 42.73,
+              "maxC": 52.17,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20080412_02_T1",
+          "date": "2008-04-12",
+          "platform": "landsat-7",
+          "cloudCover": 1.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 41.36,
+              "p10C": 37.9,
+              "p90C": 44.69,
+              "minC": 31.4,
+              "maxC": 49.26,
+              "clearPixelObservations": 4398,
+              "clearFraction": 0.608
+            },
+            "old-city": {
+              "medianC": 45.8,
+              "p10C": 43.34,
+              "p90C": 47.66,
+              "minC": 38.31,
+              "maxC": 50.13,
+              "clearPixelObservations": 2340,
+              "clearFraction": 0.775
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 41.36,
+          "p10C": 33.61,
+          "p90C": 45.69,
+          "minC": 28.57,
+          "maxC": 51.42,
+          "clearPixelObservations": 18874,
+          "sceneCount": 3
+        },
+        "old-city": {
+          "medianC": 45.8,
+          "p10C": 39.46,
+          "p90C": 49.31,
+          "minC": 34.92,
+          "maxC": 52.17,
+          "clearPixelObservations": 8382,
+          "sceneCount": 3
+        }
+      }
+    },
+    {
+      "year": 2009,
+      "mapAsset": "assets/maps/lst-2009.png",
+      "scenes": [
+        {
+          "id": "LT05_L2SP_131047_20090306_02_T1",
+          "date": "2009-03-06",
+          "platform": "landsat-5",
+          "cloudCover": 0.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 32.74,
+              "p10C": 30.13,
+              "p90C": 35.1,
+              "minC": 25.76,
+              "maxC": 37.85,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 35.97,
+              "p10C": 34.42,
+              "p90C": 37.01,
+              "minC": 31.39,
+              "maxC": 38.2,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20090330_02_T1",
+          "date": "2009-03-30",
+          "platform": "landsat-7",
+          "cloudCover": 2.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 41.36,
+              "p10C": 37.06,
+              "p90C": 44.56,
+              "minC": 31.9,
+              "maxC": 49.48,
+              "clearPixelObservations": 4302,
+              "clearFraction": 0.594
+            },
+            "old-city": {
+              "medianC": 45.06,
+              "p10C": 42.19,
+              "p90C": 46.96,
+              "minC": 34.74,
+              "maxC": 49.94,
+              "clearPixelObservations": 2309,
+              "clearFraction": 0.764
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 37.05,
+          "p10C": 30.71,
+          "p90C": 42.99,
+          "minC": 25.76,
+          "maxC": 49.48,
+          "clearPixelObservations": 11540,
+          "sceneCount": 2
+        },
+        "old-city": {
+          "medianC": 40.52,
+          "p10C": 34.82,
+          "p90C": 46.18,
+          "minC": 31.39,
+          "maxC": 49.94,
+          "clearPixelObservations": 5330,
+          "sceneCount": 2
+        }
+      }
+    },
+    {
+      "year": 2010,
+      "mapAsset": "assets/maps/lst-2010.png",
+      "scenes": [
+        {
+          "id": "LT05_L2SP_131047_20100325_02_T1",
+          "date": "2010-03-25",
+          "platform": "landsat-5",
+          "cloudCover": 2.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 33.57,
+              "p10C": 32.23,
+              "p90C": 35.24,
+              "minC": 28.6,
+              "maxC": 37.35,
+              "clearPixelObservations": 5204,
+              "clearFraction": 0.719
+            },
+            "old-city": {
+              "medianC": 35.66,
+              "p10C": 34.39,
+              "p90C": 36.58,
+              "minC": 31.4,
+              "maxC": 38.18,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20100418_02_T1",
+          "date": "2010-04-18",
+          "platform": "landsat-7",
+          "cloudCover": 1.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 41.55,
+              "p10C": 39.28,
+              "p90C": 44.14,
+              "minC": 32.09,
+              "maxC": 47.46,
+              "clearPixelObservations": 4284,
+              "clearFraction": 0.592
+            },
+            "old-city": {
+              "medianC": 45.22,
+              "p10C": 42.91,
+              "p90C": 46.65,
+              "minC": 39.57,
+              "maxC": 48.89,
+              "clearPixelObservations": 2309,
+              "clearFraction": 0.764
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20100504_02_T1",
+          "date": "2010-05-04",
+          "platform": "landsat-7",
+          "cloudCover": 1.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 39.31,
+              "p10C": 35.62,
+              "p90C": 42.28,
+              "minC": 30.27,
+              "maxC": 46.3,
+              "clearPixelObservations": 6131,
+              "clearFraction": 0.847
+            },
+            "old-city": {
+              "medianC": 42.94,
+              "p10C": 40.51,
+              "p90C": 44.55,
+              "minC": 37.31,
+              "maxC": 46.81,
+              "clearPixelObservations": 2276,
+              "clearFraction": 0.753
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 39.31,
+          "p10C": 32.94,
+          "p90C": 42.73,
+          "minC": 28.6,
+          "maxC": 47.46,
+          "clearPixelObservations": 15619,
+          "sceneCount": 3
+        },
+        "old-city": {
+          "medianC": 42.94,
+          "p10C": 35.08,
+          "p90C": 45.77,
+          "minC": 31.4,
+          "maxC": 48.89,
+          "clearPixelObservations": 7606,
+          "sceneCount": 3
+        }
+      }
+    },
+    {
+      "year": 2011,
+      "mapAsset": "assets/maps/lst-2011.png",
+      "scenes": [
+        {
+          "id": "LT05_L2SP_131047_20110312_02_T1",
+          "date": "2011-03-12",
+          "platform": "landsat-5",
+          "cloudCover": 13.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 43.63,
+              "p10C": 38.13,
+              "p90C": 47.08,
+              "minC": 33.02,
+              "maxC": 51.71,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 47.54,
+              "p10C": 44.87,
+              "p90C": 49.42,
+              "minC": 41.3,
+              "maxC": 51.41,
+              "clearPixelObservations": 1666,
+              "clearFraction": 0.551
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20110320_02_T1",
+          "date": "2011-03-20",
+          "platform": "landsat-7",
+          "cloudCover": 0.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 33.87,
+              "p10C": 30.94,
+              "p90C": 37.02,
+              "minC": 26.47,
+              "maxC": 41.55,
+              "clearPixelObservations": 3877,
+              "clearFraction": 0.536
+            },
+            "old-city": {
+              "medianC": 38.72,
+              "p10C": 36.04,
+              "p90C": 40.63,
+              "minC": 31.32,
+              "maxC": 42.87,
+              "clearPixelObservations": 1264,
+              "clearFraction": 0.418
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20110405_02_T1",
+          "date": "2011-04-05",
+          "platform": "landsat-7",
+          "cloudCover": 8.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 39.18,
+              "p10C": 34.9,
+              "p90C": 42.46,
+              "minC": 28.52,
+              "maxC": 46.13,
+              "clearPixelObservations": 3553,
+              "clearFraction": 0.491
+            },
+            "old-city": {
+              "medianC": 44.06,
+              "p10C": 41.16,
+              "p90C": 46.04,
+              "minC": 36.67,
+              "maxC": 48.48,
+              "clearPixelObservations": 2101,
+              "clearFraction": 0.695
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20110421_02_T1",
+          "date": "2011-04-21",
+          "platform": "landsat-7",
+          "cloudCover": 13.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 38.13,
+              "p10C": 32.71,
+              "p90C": 42.14,
+              "minC": 29.48,
+              "maxC": 47.77,
+              "clearPixelObservations": 5264,
+              "clearFraction": 0.727
+            },
+            "old-city": {
+              "medianC": 44.26,
+              "p10C": 41.3,
+              "p90C": 46.4,
+              "minC": 36.04,
+              "maxC": 48.56,
+              "clearPixelObservations": 1770,
+              "clearFraction": 0.586
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 38.66,
+          "p10C": 32.91,
+          "p90C": 45.48,
+          "minC": 26.47,
+          "maxC": 51.71,
+          "clearPixelObservations": 19932,
+          "sceneCount": 4
+        },
+        "old-city": {
+          "medianC": 44.16,
+          "p10C": 38.71,
+          "p90C": 47.99,
+          "minC": 31.32,
+          "maxC": 51.41,
+          "clearPixelObservations": 6801,
+          "sceneCount": 4
+        }
+      }
+    },
+    {
+      "year": 2012,
+      "mapAsset": "assets/maps/lst-2012.png",
+      "scenes": [
+        {
+          "id": "LE07_L2SP_131047_20120306_02_T1",
+          "date": "2012-03-06",
+          "platform": "landsat-7",
+          "cloudCover": 0.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 31.54,
+              "p10C": 29.14,
+              "p90C": 34.44,
+              "minC": 25.28,
+              "maxC": 37.56,
+              "clearPixelObservations": 3064,
+              "clearFraction": 0.423
+            },
+            "old-city": {
+              "medianC": 34.42,
+              "p10C": 32.47,
+              "p90C": 36.08,
+              "minC": 26.55,
+              "maxC": 37.75,
+              "clearPixelObservations": 1305,
+              "clearFraction": 0.432
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20120322_02_T1",
+          "date": "2012-03-22",
+          "platform": "landsat-7",
+          "cloudCover": 2.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 36.87,
+              "p10C": 33.46,
+              "p90C": 39.98,
+              "minC": 28.59,
+              "maxC": 43.66,
+              "clearPixelObservations": 4512,
+              "clearFraction": 0.623
+            },
+            "old-city": {
+              "medianC": 40.73,
+              "p10C": 38.15,
+              "p90C": 42.5,
+              "minC": 29.67,
+              "maxC": 46.25,
+              "clearPixelObservations": 2655,
+              "clearFraction": 0.879
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20120407_02_T1",
+          "date": "2012-04-07",
+          "platform": "landsat-7",
+          "cloudCover": 16.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 35.36,
+              "p10C": 30.78,
+              "p90C": 39.28,
+              "minC": 26.52,
+              "maxC": 45.65,
+              "clearPixelObservations": 5848,
+              "clearFraction": 0.808
+            },
+            "old-city": {
+              "medianC": 39.03,
+              "p10C": 36.46,
+              "p90C": 41.25,
+              "minC": 30.47,
+              "maxC": 43.81,
+              "clearPixelObservations": 1864,
+              "clearFraction": 0.617
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 35.36,
+          "p10C": 30.35,
+          "p90C": 39.29,
+          "minC": 25.28,
+          "maxC": 45.65,
+          "clearPixelObservations": 13424,
+          "sceneCount": 3
+        },
+        "old-city": {
+          "medianC": 39.03,
+          "p10C": 34.11,
+          "p90C": 41.98,
+          "minC": 26.55,
+          "maxC": 46.25,
+          "clearPixelObservations": 5824,
+          "sceneCount": 3
+        }
+      }
+    },
+    {
+      "year": 2013,
+      "mapAsset": "assets/maps/lst-2013.png",
+      "scenes": [
+        {
+          "id": "LE07_L2SP_131047_20130309_02_T1",
+          "date": "2013-03-09",
+          "platform": "landsat-7",
+          "cloudCover": 1.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 36.83,
+              "p10C": 33.62,
+              "p90C": 39.55,
+              "minC": 28.16,
+              "maxC": 44.39,
+              "clearPixelObservations": 4070,
+              "clearFraction": 0.562
+            },
+            "old-city": {
+              "medianC": 40.51,
+              "p10C": 37.86,
+              "p90C": 42.39,
+              "minC": 29.84,
+              "maxC": 44.63,
+              "clearPixelObservations": 2447,
+              "clearFraction": 0.81
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20130410_02_T1",
+          "date": "2013-04-10",
+          "platform": "landsat-7",
+          "cloudCover": 4.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 43.2,
+              "p10C": 40.02,
+              "p90C": 46.66,
+              "minC": 33.31,
+              "maxC": 50.9,
+              "clearPixelObservations": 6088,
+              "clearFraction": 0.841
+            },
+            "old-city": {
+              "medianC": 47.51,
+              "p10C": 44.86,
+              "p90C": 49.42,
+              "minC": 38.3,
+              "maxC": 52.46,
+              "clearPixelObservations": 1819,
+              "clearFraction": 0.602
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20130418_02_T1",
+          "date": "2013-04-18",
+          "platform": "landsat-8",
+          "cloudCover": 2.7,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 43.95,
+              "p10C": 40.35,
+              "p90C": 46.76,
+              "minC": 35.73,
+              "maxC": 49.9,
+              "clearPixelObservations": 7213,
+              "clearFraction": 0.997
+            },
+            "old-city": {
+              "medianC": 48.12,
+              "p10C": 46.33,
+              "p90C": 49.39,
+              "minC": 43.65,
+              "maxC": 50.75,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 43.2,
+          "p10C": 36.31,
+          "p90C": 46.44,
+          "minC": 28.16,
+          "maxC": 50.9,
+          "clearPixelObservations": 17371,
+          "sceneCount": 3
+        },
+        "old-city": {
+          "medianC": 47.51,
+          "p10C": 39.4,
+          "p90C": 49.19,
+          "minC": 29.84,
+          "maxC": 52.46,
+          "clearPixelObservations": 7287,
+          "sceneCount": 3
+        }
+      }
+    },
+    {
+      "year": 2014,
+      "mapAsset": "assets/maps/lst-2014.png",
+      "scenes": [
+        {
+          "id": "LE07_L2SP_131047_20140312_02_T1",
+          "date": "2014-03-12",
+          "platform": "landsat-7",
+          "cloudCover": 0.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 36.89,
+              "p10C": 33.27,
+              "p90C": 40.07,
+              "minC": 27.52,
+              "maxC": 43.81,
+              "clearPixelObservations": 5906,
+              "clearFraction": 0.816
+            },
+            "old-city": {
+              "medianC": 40.95,
+              "p10C": 38.54,
+              "p90C": 42.81,
+              "minC": 33.64,
+              "maxC": 45.62,
+              "clearPixelObservations": 2364,
+              "clearFraction": 0.783
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20140320_02_T1",
+          "date": "2014-03-20",
+          "platform": "landsat-8",
+          "cloudCover": 0.36,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 38.59,
+              "p10C": 35.69,
+              "p90C": 41.26,
+              "minC": 29.9,
+              "maxC": 43.6,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 42.68,
+              "p10C": 41.12,
+              "p90C": 44.02,
+              "minC": 38.65,
+              "maxC": 45.45,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20140405_02_T1",
+          "date": "2014-04-05",
+          "platform": "landsat-8",
+          "cloudCover": 0.9,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 32.97,
+              "p10C": 29.09,
+              "p90C": 35.81,
+              "minC": 27.57,
+              "maxC": 39.15,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 38.03,
+              "p10C": 36.28,
+              "p90C": 39.34,
+              "minC": 33.64,
+              "maxC": 40.58,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 36.89,
+          "p10C": 30.49,
+          "p90C": 40.39,
+          "minC": 27.52,
+          "maxC": 43.81,
+          "clearPixelObservations": 20382,
+          "sceneCount": 3
+        },
+        "old-city": {
+          "medianC": 40.95,
+          "p10C": 37.11,
+          "p90C": 43.5,
+          "minC": 33.64,
+          "maxC": 45.62,
+          "clearPixelObservations": 8406,
+          "sceneCount": 3
+        }
+      }
+    },
+    {
+      "year": 2015,
+      "mapAsset": "assets/maps/lst-2015.png",
+      "scenes": [
+        {
+          "id": "LC08_L2SP_131047_20150307_02_T1",
+          "date": "2015-03-07",
+          "platform": "landsat-8",
+          "cloudCover": 0.08,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 36.4,
+              "p10C": 33.54,
+              "p90C": 39.1,
+              "minC": 27.79,
+              "maxC": 41.77,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 40.46,
+              "p10C": 38.8,
+              "p90C": 41.74,
+              "minC": 35.12,
+              "maxC": 43.43,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20150502_02_T1",
+          "date": "2015-05-02",
+          "platform": "landsat-7",
+          "cloudCover": 10.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 45.71,
+              "p10C": 41.21,
+              "p90C": 50.77,
+              "minC": 34.73,
+              "maxC": 55.32,
+              "clearPixelObservations": 5907,
+              "clearFraction": 0.816
+            },
+            "old-city": {
+              "medianC": 52.36,
+              "p10C": 49.05,
+              "p90C": 54.8,
+              "minC": 39.26,
+              "maxC": 58.47,
+              "clearPixelObservations": 2428,
+              "clearFraction": 0.804
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20150510_02_T1",
+          "date": "2015-05-10",
+          "platform": "landsat-8",
+          "cloudCover": 11.52,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 40.2,
+              "p10C": 35.87,
+              "p90C": 43.02,
+              "minC": 32.81,
+              "maxC": 45.99,
+              "clearPixelObservations": 6214,
+              "clearFraction": 0.859
+            },
+            "old-city": {
+              "medianC": 44.39,
+              "p10C": 42.56,
+              "p90C": 45.65,
+              "minC": 38.74,
+              "maxC": 47.31,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 40.2,
+          "p10C": 34.62,
+          "p90C": 47.78,
+          "minC": 27.79,
+          "maxC": 55.32,
+          "clearPixelObservations": 19359,
+          "sceneCount": 3
+        },
+        "old-city": {
+          "medianC": 44.39,
+          "p10C": 39.76,
+          "p90C": 53.17,
+          "minC": 35.12,
+          "maxC": 58.47,
+          "clearPixelObservations": 8470,
+          "sceneCount": 3
+        }
+      }
+    },
+    {
+      "year": 2016,
+      "mapAsset": "assets/maps/lst-2016.png",
+      "scenes": [
+        {
+          "id": "LC08_L2SP_131047_20160309_02_T1",
+          "date": "2016-03-09",
+          "platform": "landsat-8",
+          "cloudCover": 0.01,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 38.99,
+              "p10C": 37.1,
+              "p90C": 41.28,
+              "minC": 30.4,
+              "maxC": 44.66,
+              "clearPixelObservations": 6994,
+              "clearFraction": 0.966
+            },
+            "old-city": {
+              "medianC": 42.42,
+              "p10C": 40.51,
+              "p90C": 43.84,
+              "minC": 36.26,
+              "maxC": 45.76,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20160317_02_T1",
+          "date": "2016-03-17",
+          "platform": "landsat-7",
+          "cloudCover": 1.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 39.69,
+              "p10C": 36.74,
+              "p90C": 42.8,
+              "minC": 29.33,
+              "maxC": 47.9,
+              "clearPixelObservations": 5956,
+              "clearFraction": 0.823
+            },
+            "old-city": {
+              "medianC": 44.18,
+              "p10C": 41.51,
+              "p90C": 46.17,
+              "minC": 35.27,
+              "maxC": 48.62,
+              "clearPixelObservations": 2434,
+              "clearFraction": 0.806
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20160410_02_T1",
+          "date": "2016-04-10",
+          "platform": "landsat-8",
+          "cloudCover": 4.62,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 41.41,
+              "p10C": 39.16,
+              "p90C": 43.2,
+              "minC": 32.45,
+              "maxC": 46.72,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 44.72,
+              "p10C": 42.9,
+              "p90C": 45.92,
+              "minC": 39.01,
+              "maxC": 47.2,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20160426_02_T1",
+          "date": "2016-04-26",
+          "platform": "landsat-8",
+          "cloudCover": 0.35,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 49.53,
+              "p10C": 46.86,
+              "p90C": 51.99,
+              "minC": 37.51,
+              "maxC": 56.51,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 52.88,
+              "p10C": 50.69,
+              "p90C": 54.51,
+              "minC": 46.42,
+              "maxC": 56.27,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20160504_02_T1",
+          "date": "2016-05-04",
+          "platform": "landsat-7",
+          "cloudCover": 4.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 42.06,
+              "p10C": 39.87,
+              "p90C": 44.12,
+              "minC": 34.65,
+              "maxC": 48.1,
+              "clearPixelObservations": 3627,
+              "clearFraction": 0.501
+            },
+            "old-city": {
+              "medianC": 43.74,
+              "p10C": 41.27,
+              "p90C": 45.51,
+              "minC": 35.96,
+              "maxC": 47.99,
+              "clearPixelObservations": 2379,
+              "clearFraction": 0.787
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20160512_02_T1",
+          "date": "2016-05-12",
+          "platform": "landsat-8",
+          "cloudCover": 2.31,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 45.27,
+              "p10C": 43.33,
+              "p90C": 47.41,
+              "minC": 35.25,
+              "maxC": 50.58,
+              "clearPixelObservations": 5409,
+              "clearFraction": 0.747
+            },
+            "old-city": {
+              "medianC": 45.83,
+              "p10C": 43.08,
+              "p90C": 48.22,
+              "minC": 39.79,
+              "maxC": 50.47,
+              "clearPixelObservations": 2335,
+              "clearFraction": 0.773
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 41.73,
+          "p10C": 38.02,
+          "p90C": 49.52,
+          "minC": 29.33,
+          "maxC": 56.51,
+          "clearPixelObservations": 36462,
+          "sceneCount": 6
+        },
+        "old-city": {
+          "medianC": 44.45,
+          "p10C": 41.69,
+          "p90C": 52.74,
+          "minC": 35.27,
+          "maxC": 56.27,
+          "clearPixelObservations": 16211,
+          "sceneCount": 6
+        }
+      }
+    },
+    {
+      "year": 2017,
+      "mapAsset": "assets/maps/lst-2017.png",
+      "scenes": [
+        {
+          "id": "LC08_L2SP_131047_20170312_02_T1",
+          "date": "2017-03-12",
+          "platform": "landsat-8",
+          "cloudCover": 0.23,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 42.14,
+              "p10C": 39.24,
+              "p90C": 44.76,
+              "minC": 32.29,
+              "maxC": 48.27,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 45.46,
+              "p10C": 43.79,
+              "p90C": 46.98,
+              "minC": 40.5,
+              "maxC": 48.53,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20170405_02_T1",
+          "date": "2017-04-05",
+          "platform": "landsat-7",
+          "cloudCover": 1.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 36.14,
+              "p10C": 33.19,
+              "p90C": 40.09,
+              "minC": 29.09,
+              "maxC": 44.33,
+              "clearPixelObservations": 4522,
+              "clearFraction": 0.625
+            },
+            "old-city": {
+              "medianC": 41.38,
+              "p10C": 38.93,
+              "p90C": 43.42,
+              "minC": 32.21,
+              "maxC": 47.43,
+              "clearPixelObservations": 2305,
+              "clearFraction": 0.763
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20170421_02_T1",
+          "date": "2017-04-21",
+          "platform": "landsat-7",
+          "cloudCover": 7.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 39.3,
+              "p10C": 36.08,
+              "p90C": 43.0,
+              "minC": 30.37,
+              "maxC": 47.28,
+              "clearPixelObservations": 5879,
+              "clearFraction": 0.812
+            },
+            "old-city": {
+              "medianC": 44.28,
+              "p10C": 41.49,
+              "p90C": 46.66,
+              "minC": 33.64,
+              "maxC": 50.95,
+              "clearPixelObservations": 2463,
+              "clearFraction": 0.815
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 39.3,
+          "p10C": 34.99,
+          "p90C": 43.91,
+          "minC": 29.09,
+          "maxC": 48.27,
+          "clearPixelObservations": 17639,
+          "sceneCount": 3
+        },
+        "old-city": {
+          "medianC": 44.28,
+          "p10C": 40.34,
+          "p90C": 46.67,
+          "minC": 32.21,
+          "maxC": 50.95,
+          "clearPixelObservations": 7789,
+          "sceneCount": 3
+        }
+      }
+    },
+    {
+      "year": 2018,
+      "mapAsset": "assets/maps/lst-2018.png",
+      "scenes": [
+        {
+          "id": "LE07_L2SP_131047_20180307_02_T1",
+          "date": "2018-03-07",
+          "platform": "landsat-7",
+          "cloudCover": 0.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 36.62,
+              "p10C": 33.66,
+              "p90C": 40.46,
+              "minC": 28.94,
+              "maxC": 44.32,
+              "clearPixelObservations": 3694,
+              "clearFraction": 0.51
+            },
+            "old-city": {
+              "medianC": 41.52,
+              "p10C": 38.79,
+              "p90C": 43.48,
+              "minC": 32.17,
+              "maxC": 46.72,
+              "clearPixelObservations": 2015,
+              "clearFraction": 0.667
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20180315_02_T1",
+          "date": "2018-03-15",
+          "platform": "landsat-8",
+          "cloudCover": 0.4,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 36.13,
+              "p10C": 33.14,
+              "p90C": 38.73,
+              "minC": 29.11,
+              "maxC": 43.98,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 39.32,
+              "p10C": 37.45,
+              "p90C": 40.75,
+              "minC": 33.54,
+              "maxC": 42.32,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20180416_02_T1",
+          "date": "2018-04-16",
+          "platform": "landsat-8",
+          "cloudCover": 4.21,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 42.46,
+              "p10C": 39.32,
+              "p90C": 45.99,
+              "minC": 33.8,
+              "maxC": 51.38,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 47.36,
+              "p10C": 45.36,
+              "p90C": 48.79,
+              "minC": 41.12,
+              "maxC": 50.39,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20180424_02_T1",
+          "date": "2018-04-24",
+          "platform": "landsat-7",
+          "cloudCover": 3.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 46.05,
+              "p10C": 41.33,
+              "p90C": 50.86,
+              "minC": 37.21,
+              "maxC": 56.1,
+              "clearPixelObservations": 4541,
+              "clearFraction": 0.627
+            },
+            "old-city": {
+              "medianC": 51.65,
+              "p10C": 48.75,
+              "p90C": 53.99,
+              "minC": 40.32,
+              "maxC": 57.51,
+              "clearPixelObservations": 2608,
+              "clearFraction": 0.863
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 39.54,
+          "p10C": 34.12,
+          "p90C": 46.93,
+          "minC": 28.94,
+          "maxC": 56.1,
+          "clearPixelObservations": 22711,
+          "sceneCount": 4
+        },
+        "old-city": {
+          "medianC": 44.44,
+          "p10C": 38.57,
+          "p90C": 52.15,
+          "minC": 32.17,
+          "maxC": 57.51,
+          "clearPixelObservations": 10665,
+          "sceneCount": 4
+        }
+      }
+    },
+    {
+      "year": 2019,
+      "mapAsset": "assets/maps/lst-2019.png",
+      "scenes": [
+        {
+          "id": "LE07_L2SP_131047_20190310_02_T1",
+          "date": "2019-03-10",
+          "platform": "landsat-7",
+          "cloudCover": 1.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 35.22,
+              "p10C": 31.85,
+              "p90C": 38.53,
+              "minC": 26.63,
+              "maxC": 43.9,
+              "clearPixelObservations": 6025,
+              "clearFraction": 0.832
+            },
+            "old-city": {
+              "medianC": 38.23,
+              "p10C": 36.1,
+              "p90C": 40.11,
+              "minC": 32.84,
+              "maxC": 42.63,
+              "clearPixelObservations": 837,
+              "clearFraction": 0.277
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20190318_02_T1",
+          "date": "2019-03-18",
+          "platform": "landsat-8",
+          "cloudCover": 3.19,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 39.6,
+              "p10C": 36.88,
+              "p90C": 42.25,
+              "minC": 30.87,
+              "maxC": 48.33,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 43.31,
+              "p10C": 41.6,
+              "p90C": 44.74,
+              "minC": 37.86,
+              "maxC": 46.41,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20190411_02_T1",
+          "date": "2019-04-11",
+          "platform": "landsat-7",
+          "cloudCover": 0.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 40.25,
+              "p10C": 37.15,
+              "p90C": 43.93,
+              "minC": 29.75,
+              "maxC": 50.79,
+              "clearPixelObservations": 6086,
+              "clearFraction": 0.841
+            },
+            "old-city": {
+              "medianC": 44.46,
+              "p10C": 41.96,
+              "p90C": 46.55,
+              "minC": 36.45,
+              "maxC": 49.45,
+              "clearPixelObservations": 2352,
+              "clearFraction": 0.779
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20190419_02_T1",
+          "date": "2019-04-19",
+          "platform": "landsat-8",
+          "cloudCover": 0.75,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 48.28,
+              "p10C": 44.05,
+              "p90C": 52.57,
+              "minC": 35.77,
+              "maxC": 59.44,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 54.32,
+              "p10C": 52.09,
+              "p90C": 56.08,
+              "minC": 48.73,
+              "maxC": 58.47,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 39.92,
+          "p10C": 34.49,
+          "p90C": 49.61,
+          "minC": 26.63,
+          "maxC": 59.44,
+          "clearPixelObservations": 26587,
+          "sceneCount": 4
+        },
+        "old-city": {
+          "medianC": 43.89,
+          "p10C": 40.34,
+          "p90C": 55.13,
+          "minC": 32.84,
+          "maxC": 58.47,
+          "clearPixelObservations": 9231,
+          "sceneCount": 4
+        }
+      }
+    },
+    {
+      "year": 2020,
+      "mapAsset": "assets/maps/lst-2020.png",
+      "scenes": [
+        {
+          "id": "LC08_L2SP_131047_20200304_02_T1",
+          "date": "2020-03-04",
+          "platform": "landsat-8",
+          "cloudCover": 18.56,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 36.74,
+              "p10C": 34.75,
+              "p90C": 39.21,
+              "minC": 28.97,
+              "maxC": 43.24,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 39.64,
+              "p10C": 38.25,
+              "p90C": 40.93,
+              "minC": 35.57,
+              "maxC": 42.46,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20200413_02_T1",
+          "date": "2020-04-13",
+          "platform": "landsat-7",
+          "cloudCover": 12.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 40.3,
+              "p10C": 37.72,
+              "p90C": 42.88,
+              "minC": 30.06,
+              "maxC": 48.43,
+              "clearPixelObservations": 5715,
+              "clearFraction": 0.79
+            },
+            "old-city": {
+              "medianC": 42.69,
+              "p10C": 40.5,
+              "p90C": 44.38,
+              "minC": 31.72,
+              "maxC": 46.44,
+              "clearPixelObservations": 1759,
+              "clearFraction": 0.582
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20200421_02_T1",
+          "date": "2020-04-21",
+          "platform": "landsat-8",
+          "cloudCover": 0.21,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 45.61,
+              "p10C": 43.17,
+              "p90C": 48.63,
+              "minC": 35.77,
+              "maxC": 53.3,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 48.98,
+              "p10C": 47.23,
+              "p90C": 50.42,
+              "minC": 42.98,
+              "maxC": 51.87,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20200507_02_T1",
+          "date": "2020-05-07",
+          "platform": "landsat-8",
+          "cloudCover": 2.4,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 43.2,
+              "p10C": 39.26,
+              "p90C": 46.6,
+              "minC": 34.91,
+              "maxC": 49.64,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 48.59,
+              "p10C": 46.57,
+              "p90C": 50.0,
+              "minC": 43.2,
+              "maxC": 51.34,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20200515_02_T1",
+          "date": "2020-05-15",
+          "platform": "landsat-7",
+          "cloudCover": 9.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 45.65,
+              "p10C": 39.58,
+              "p90C": 50.64,
+              "minC": 34.63,
+              "maxC": 55.59,
+              "clearPixelObservations": 5712,
+              "clearFraction": 0.789
+            },
+            "old-city": {
+              "medianC": 52.41,
+              "p10C": 49.26,
+              "p90C": 54.99,
+              "minC": 40.96,
+              "maxC": 58.21,
+              "clearPixelObservations": 2335,
+              "clearFraction": 0.773
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 43.2,
+          "p10C": 36.32,
+          "p90C": 47.77,
+          "minC": 28.97,
+          "maxC": 55.59,
+          "clearPixelObservations": 33141,
+          "sceneCount": 5
+        },
+        "old-city": {
+          "medianC": 48.59,
+          "p10C": 39.36,
+          "p90C": 51.96,
+          "minC": 31.72,
+          "maxC": 58.21,
+          "clearPixelObservations": 13157,
+          "sceneCount": 5
+        }
+      }
+    },
+    {
+      "year": 2021,
+      "mapAsset": "assets/maps/lst-2021.png",
+      "scenes": [
+        {
+          "id": "LE07_L2SP_131047_20210315_02_T1",
+          "date": "2021-03-15",
+          "platform": "landsat-7",
+          "cloudCover": 0.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 33.08,
+              "p10C": 31.33,
+              "p90C": 35.11,
+              "minC": 26.47,
+              "maxC": 41.08,
+              "clearPixelObservations": 4299,
+              "clearFraction": 0.594
+            },
+            "old-city": {
+              "medianC": 34.91,
+              "p10C": 33.07,
+              "p90C": 36.4,
+              "minC": 28.76,
+              "maxC": 38.53,
+              "clearPixelObservations": 1511,
+              "clearFraction": 0.5
+            }
+          }
+        },
+        {
+          "id": "LE07_L2SP_131047_20210416_02_T1",
+          "date": "2021-04-16",
+          "platform": "landsat-7",
+          "cloudCover": 15.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 38.54,
+              "p10C": 34.59,
+              "p90C": 42.31,
+              "minC": 31.8,
+              "maxC": 45.72,
+              "clearPixelObservations": 5617,
+              "clearFraction": 0.776
+            },
+            "old-city": {
+              "medianC": 44.71,
+              "p10C": 42.25,
+              "p90C": 46.8,
+              "minC": 32.33,
+              "maxC": 49.03,
+              "clearPixelObservations": 2282,
+              "clearFraction": 0.755
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 35.81,
+          "p10C": 32.05,
+          "p90C": 41.28,
+          "minC": 26.47,
+          "maxC": 45.72,
+          "clearPixelObservations": 9916,
+          "sceneCount": 2
+        },
+        "old-city": {
+          "medianC": 39.81,
+          "p10C": 34.07,
+          "p90C": 46.3,
+          "minC": 28.76,
+          "maxC": 49.03,
+          "clearPixelObservations": 3793,
+          "sceneCount": 2
+        }
+      }
+    },
+    {
+      "year": 2022,
+      "mapAsset": "assets/maps/lst-2022.png",
+      "scenes": [
+        {
+          "id": "LC09_L2SP_131047_20220302_02_T1",
+          "date": "2022-03-02",
+          "platform": "landsat-9",
+          "cloudCover": 1.17,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 37.43,
+              "p10C": 34.29,
+              "p90C": 40.19,
+              "minC": 30.65,
+              "maxC": 43.52,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 41.26,
+              "p10C": 39.52,
+              "p90C": 42.71,
+              "minC": 34.17,
+              "maxC": 44.43,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20220310_02_T1",
+          "date": "2022-03-10",
+          "platform": "landsat-8",
+          "cloudCover": 4.94,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 39.08,
+              "p10C": 35.98,
+              "p90C": 41.92,
+              "minC": 32.41,
+              "maxC": 44.57,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 43.64,
+              "p10C": 41.92,
+              "p90C": 45.11,
+              "minC": 39.01,
+              "maxC": 47.11,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20220411_02_T1",
+          "date": "2022-04-11",
+          "platform": "landsat-8",
+          "cloudCover": 4.51,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 35.96,
+              "p10C": 31.41,
+              "p90C": 38.92,
+              "minC": 29.63,
+              "maxC": 41.89,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 40.74,
+              "p10C": 38.88,
+              "p90C": 42.17,
+              "minC": 35.28,
+              "maxC": 43.6,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 37.43,
+          "p10C": 33.02,
+          "p90C": 40.76,
+          "minC": 29.63,
+          "maxC": 44.57,
+          "clearPixelObservations": 21714,
+          "sceneCount": 3
+        },
+        "old-city": {
+          "medianC": 41.26,
+          "p10C": 39.62,
+          "p90C": 44.37,
+          "minC": 34.17,
+          "maxC": 47.11,
+          "clearPixelObservations": 9063,
+          "sceneCount": 3
+        }
+      }
+    },
+    {
+      "year": 2023,
+      "mapAsset": "assets/maps/lst-2023.png",
+      "scenes": [
+        {
+          "id": "LE07_L2SP_131047_20230318_02_T1",
+          "date": "2023-03-18",
+          "platform": "landsat-7",
+          "cloudCover": 4.0,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 28.97,
+              "p10C": 27.46,
+              "p90C": 30.48,
+              "minC": 24.48,
+              "maxC": 32.83,
+              "clearPixelObservations": 4181,
+              "clearFraction": 0.578
+            },
+            "old-city": {
+              "medianC": 30.21,
+              "p10C": 28.8,
+              "p90C": 31.33,
+              "minC": 25.58,
+              "maxC": 32.71,
+              "clearPixelObservations": 1118,
+              "clearFraction": 0.37
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20230329_02_T1",
+          "date": "2023-03-29",
+          "platform": "landsat-8",
+          "cloudCover": 1.11,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 35.04,
+              "p10C": 32.64,
+              "p90C": 37.19,
+              "minC": 28.1,
+              "maxC": 38.86,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 37.87,
+              "p10C": 36.52,
+              "p90C": 39.1,
+              "minC": 34.01,
+              "maxC": 40.12,
+              "clearPixelObservations": 781,
+              "clearFraction": 0.259
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20230414_02_T1",
+          "date": "2023-04-14",
+          "platform": "landsat-8",
+          "cloudCover": 0.08,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 41.65,
+              "p10C": 37.87,
+              "p90C": 44.72,
+              "minC": 32.37,
+              "maxC": 48.67,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 45.69,
+              "p10C": 43.65,
+              "p90C": 47.17,
+              "minC": 40.45,
+              "maxC": 48.89,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC09_L2SP_131047_20230422_02_T1",
+          "date": "2023-04-22",
+          "platform": "landsat-9",
+          "cloudCover": 15.45,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 39.29,
+              "p10C": 35.52,
+              "p90C": 42.24,
+              "minC": 31.68,
+              "maxC": 46.98,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 43.94,
+              "p10C": 42.28,
+              "p90C": 45.19,
+              "minC": 39.56,
+              "maxC": 46.84,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC09_L2SP_131047_20230524_02_T1",
+          "date": "2023-05-24",
+          "platform": "landsat-9",
+          "cloudCover": 16.63,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 43.55,
+              "p10C": 37.03,
+              "p90C": 47.6,
+              "minC": 34.96,
+              "maxC": 50.82,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 50.98,
+              "p10C": 48.83,
+              "p90C": 52.76,
+              "minC": 45.69,
+              "maxC": 54.8,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 39.29,
+          "p10C": 29.9,
+          "p90C": 44.88,
+          "minC": 24.48,
+          "maxC": 50.82,
+          "clearPixelObservations": 33133,
+          "sceneCount": 5
+        },
+        "old-city": {
+          "medianC": 43.94,
+          "p10C": 31.92,
+          "p90C": 51.55,
+          "minC": 25.58,
+          "maxC": 54.8,
+          "clearPixelObservations": 10962,
+          "sceneCount": 5
+        }
+      }
+    },
+    {
+      "year": 2024,
+      "mapAsset": "assets/maps/lst-2024.png",
+      "scenes": [
+        {
+          "id": "LC08_L2SP_131047_20240315_02_T1",
+          "date": "2024-03-15",
+          "platform": "landsat-8",
+          "cloudCover": 0.56,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 32.5,
+              "p10C": 30.64,
+              "p90C": 34.34,
+              "minC": 27.47,
+              "maxC": 38.14,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 34.07,
+              "p10C": 32.98,
+              "p90C": 34.9,
+              "minC": 31.44,
+              "maxC": 36.19,
+              "clearPixelObservations": 1049,
+              "clearFraction": 0.347
+            }
+          }
+        },
+        {
+          "id": "LC09_L2SP_131047_20240323_02_T1",
+          "date": "2024-03-23",
+          "platform": "landsat-9",
+          "cloudCover": 12.45,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 35.11,
+              "p10C": 30.53,
+              "p90C": 39.81,
+              "minC": 28.01,
+              "maxC": 44.84,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 38.12,
+              "p10C": 35.65,
+              "p90C": 40.78,
+              "minC": 31.96,
+              "maxC": 42.22,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC09_L2SP_131047_20240408_02_T1",
+          "date": "2024-04-08",
+          "platform": "landsat-9",
+          "cloudCover": 0.02,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 40.55,
+              "p10C": 37.67,
+              "p90C": 43.07,
+              "minC": 33.27,
+              "maxC": 48.02,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 43.0,
+              "p10C": 41.7,
+              "p90C": 44.26,
+              "minC": 38.72,
+              "maxC": 45.77,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20240416_02_T1",
+          "date": "2024-04-16",
+          "platform": "landsat-8",
+          "cloudCover": 0.88,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 40.13,
+              "p10C": 36.57,
+              "p90C": 43.62,
+              "minC": 32.45,
+              "maxC": 48.39,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 44.58,
+              "p10C": 42.54,
+              "p90C": 46.11,
+              "minC": 39.18,
+              "maxC": 47.64,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20240502_02_T1",
+          "date": "2024-05-02",
+          "platform": "landsat-8",
+          "cloudCover": 8.16,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 43.55,
+              "p10C": 40.61,
+              "p90C": 46.41,
+              "minC": 34.84,
+              "maxC": 50.89,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 46.76,
+              "p10C": 45.26,
+              "p90C": 47.86,
+              "minC": 42.04,
+              "maxC": 49.42,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC09_L2SP_131047_20240510_02_T1",
+          "date": "2024-05-10",
+          "platform": "landsat-9",
+          "cloudCover": 15.62,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 41.89,
+              "p10C": 37.61,
+              "p90C": 44.98,
+              "minC": 30.39,
+              "maxC": 49.56,
+              "clearPixelObservations": 6588,
+              "clearFraction": 0.91
+            },
+            "old-city": {
+              "medianC": 46.25,
+              "p10C": 44.65,
+              "p90C": 47.66,
+              "minC": 40.99,
+              "maxC": 49.36,
+              "clearPixelObservations": 2632,
+              "clearFraction": 0.871
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 40.34,
+          "p10C": 31.87,
+          "p90C": 44.33,
+          "minC": 27.47,
+          "maxC": 50.89,
+          "clearPixelObservations": 42778,
+          "sceneCount": 6
+        },
+        "old-city": {
+          "medianC": 43.79,
+          "p10C": 36.19,
+          "p90C": 47.15,
+          "minC": 31.44,
+          "maxC": 49.42,
+          "clearPixelObservations": 15765,
+          "sceneCount": 6
+        }
+      }
+    },
+    {
+      "year": 2025,
+      "mapAsset": "assets/maps/lst-2025.png",
+      "scenes": [
+        {
+          "id": "LC09_L2SP_131047_20250310_02_T1",
+          "date": "2025-03-10",
+          "platform": "landsat-9",
+          "cloudCover": 10.81,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 38.36,
+              "p10C": 34.1,
+              "p90C": 41.16,
+              "minC": 29.79,
+              "maxC": 45.92,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 41.77,
+              "p10C": 40.31,
+              "p90C": 43.13,
+              "minC": 36.79,
+              "maxC": 44.88,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC08_L2SP_131047_20250419_02_T1",
+          "date": "2025-04-19",
+          "platform": "landsat-8",
+          "cloudCover": 17.5,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 40.32,
+              "p10C": 35.41,
+              "p90C": 44.0,
+              "minC": 32.67,
+              "maxC": 47.42,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 45.74,
+              "p10C": 43.75,
+              "p90C": 47.14,
+              "minC": 40.14,
+              "maxC": 49.18,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        },
+        {
+          "id": "LC09_L2SP_131047_20250427_02_T1",
+          "date": "2025-04-27",
+          "platform": "landsat-9",
+          "cloudCover": 1.6,
+          "zoneStats": {
+            "cmu": {
+              "medianC": 44.64,
+              "p10C": 38.14,
+              "p90C": 48.91,
+              "minC": 35.77,
+              "maxC": 52.18,
+              "clearPixelObservations": 7238,
+              "clearFraction": 1.0
+            },
+            "old-city": {
+              "medianC": 50.62,
+              "p10C": 48.83,
+              "p90C": 52.06,
+              "minC": 44.64,
+              "maxC": 53.68,
+              "clearPixelObservations": 3021,
+              "clearFraction": 1.0
+            }
+          }
+        }
+      ],
+      "zones": {
+        "cmu": {
+          "medianC": 40.32,
+          "p10C": 35.21,
+          "p90C": 46.82,
+          "minC": 29.79,
+          "maxC": 52.18,
+          "clearPixelObservations": 21714,
+          "sceneCount": 3
+        },
+        "old-city": {
+          "medianC": 45.74,
+          "p10C": 41.12,
+          "p90C": 51.24,
+          "minC": 36.79,
+          "maxC": 53.68,
+          "clearPixelObservations": 9063,
+          "sceneCount": 3
+        }
+      }
+    }
+  ],
+  "trends": {
+    "cmu": {
+      "slopeCPerDecade": 0.5,
+      "rSquared": 0.018,
+      "firstFiveYearMedianC": 39.31,
+      "lastFiveYearMedianC": 39.29,
+      "periodDifferenceC": -0.02,
+      "observationYears": 20
+    },
+    "old-city": {
+      "slopeCPerDecade": 0.45,
+      "rSquared": 0.01,
+      "firstFiveYearMedianC": 42.94,
+      "lastFiveYearMedianC": 43.79,
+      "periodDifferenceC": 0.85,
+      "observationYears": 20
+    }
+  }
+}
