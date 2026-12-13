@@ -1,0 +1,95 @@
+/* CHILLMAI real-time mode of the main map (body.live). Builds on explore/theme/polish/heat3d styles. */
+.legend .lv-scale{background:linear-gradient(90deg,#0b4f6c,#00a99d 17%,#f6f1e2 33%,#f2b14c 50%,#e8762f 67%,#a61e2d 83%,#5a1030)}
+.legend small{display:block;white-space:pre}
+
+/* now card */
+.lv-card{width:262px}
+.lv-card .wx-head>svg:first-child{color:#c94a1d}
+.lv-big{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;padding:8px 10px;border-radius:12px;background:linear-gradient(120deg,rgba(255,255,255,.62),rgba(255,236,214,.55));border:1px solid rgba(255,255,255,.6)}
+.lv-big small{display:block}
+.lv-big b{font-size:26px;line-height:1.1;color:#a63a15}
+.lv-big .lv-range b{font-size:14px;color:var(--cm-ink,#0d3640)}
+.lv-range{text-align:right}
+.lv-wind{position:relative}
+.lv-wind svg{position:absolute;right:7px;top:8px;width:24px;height:24px}
+.lv-wind circle{fill:rgba(255,255,255,.7);stroke:rgba(13,54,64,.2)}
+.lv-wind path{fill:var(--cm-ink,#0d3640);transition:transform .8s cubic-bezier(.45,0,.55,1)}
+#lv-sat{align-items:flex-start}
+#lv-sat span{font-size:11.5px}
+#lv-sat svg{margin-top:2px;color:#6b8790}
+
+/* hour slider with a "now" tick */
+footer>div{gap:8px}
+#lnow{font-weight:600;font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid rgba(13,54,64,.15)}
+#lnow.on{background:var(--cm-teal,#006776);color:#fff;border-color:transparent}
+.lv-track{position:relative;flex:1;display:flex;align-items:center;min-width:0}
+.lv-track input{width:100%;margin:0}
+#nowmark{position:absolute;top:-7px;width:2px;height:8px;margin-left:-1px;background:#c94a1d;border-radius:2px;pointer-events:none}
+#nowmark:after{content:'';position:absolute;left:-3px;top:-5px;width:8px;height:8px;border-radius:50%;background:#c94a1d;box-shadow:0 0 0 3px rgba(201,74,29,.2)}
+#clock{min-width:46px;font-variant-numeric:tabular-nums;color:var(--cm-teal,#006776);font-size:16px}
+
+/* side panel */
+#live h3{display:flex;align-items:baseline;gap:6px;margin:18px 0 6px;font-size:15px}
+#live h3 small{font-weight:400}
+.lv-chart{touch-action:none;cursor:crosshair;margin:2px -4px 0}
+.lv-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.lv-chart .ax line{stroke:#e3ecec}
+.lv-chart .ax text{font-size:9px;fill:#6b8287}
+.lv-chart .ar{fill:#f6c453;fill-opacity:.28}
+.lv-chart .la{fill:none;stroke:#00897f;stroke-width:2}
+.lv-chart .ls{fill:none;stroke:#d4581f;stroke-width:2.6}
+.lv-chart .nowl{stroke:#c94a1d;stroke-width:1;stroke-dasharray:3 3}
+.lv-chart #cur line{stroke:var(--cm-ink,#0d3640);stroke-width:1.2}
+.lv-chart #cur .cs{fill:#d4581f;stroke:#fff;stroke-width:1.5}
+.lv-chart #cur .ca{fill:#00897f;stroke:#fff;stroke-width:1.5}
+.lv-chart .pk circle{fill:#d4581f}
+.lv-chart .pk text{font-size:10px;font-weight:700;fill:#a63a15}
+.lv-keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#4a656c;margin:4px 0 8px}
+.lv-keys span:before{content:'';display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.lv-keys .k-s:before{background:#d4581f}.lv-keys .k-a:before{background:#00897f}.lv-keys .k-r:before{background:#f6c453;height:8px;opacity:.7}
+.lv-story{font-size:14px;margin:4px 0 0;padding:10px 12px;border-radius:12px;background:#fff7eb}
+.lv-list button{width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;text-align:left;padding:10px 3px;border-top:1px solid #e6ebed;border-radius:0}
+.lv-list button:hover{background:#fff6e8}
+.lv-list .hb{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(13,54,64,.15)}
+.lv-list span{min-width:0;overflow-wrap:anywhere;font-size:14px}
+.lv-list small{display:block;font-size:11.5px}
+.lv-list b{font-variant-numeric:tabular-nums;font-size:15px}
+.lv-night{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:12px;background:#eef3f8;font-size:13.5px}
+.lv-night svg{color:#3f5f8a;margin-top:3px}
+.lv-src{font-size:12.5px;color:#586e77;margin-top:12px}
+.lv-src code{font-size:11.5px;background:#eef5f5;padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+
+@media(max-width:900px){
+ .lv-card{width:236px}
+ .lv-big b{font-size:21px}
+ #clock{font-size:14px;min-width:40px}
+ #lnow{padding:4px 8px;font-size:12px}
+ footer small{display:none}
+}
+@media(prefers-reduced-motion:reduce){.lv-wind path{transition:none}}
+@media(max-width:900px){.wx.closed #now-when{display:none}.wx.closed #lv-sum{display:block!important;white-space:nowrap}.lv-card:not(.closed){max-height:calc(100% - 80px);overflow:auto}}
+
+/* mode switch: live button with a pulsing dot */
+.modes .lv-mode{gap:6px}
+.lv-dot{width:8px;height:8px;border-radius:50%;background:#e0442b;box-shadow:0 0 0 0 rgba(224,68,43,.5);animation:lv-pulse 2s infinite}
+.modes .lv-mode.on .lv-dot{background:#fff}
+@keyframes lv-pulse{0%{box-shadow:0 0 0 0 rgba(224,68,43,.45)}70%{box-shadow:0 0 0 7px rgba(224,68,43,0)}100%{box-shadow:0 0 0 0 rgba(224,68,43,0)}}
+/* what live mode swaps in and out */
+body.live main>section>footer:not(#lvfoot),body.live .legend:not(.lv-legend),body.live #wx,body.live #factor,body.live aside nav{display:none!important}
+#lv-sum{display:none!important}
+#live h3 svg{width:17px;height:17px;color:var(--cm-teal,#006776);vertical-align:-3px;margin-right:4px}
+.lv-head{display:flex;flex-direction:column;margin-bottom:6px}
+.lv-head b{font-size:19px;color:var(--cm-teal-deep,#044753)}
+#live .hs-box{max-width:none;border-top:0;padding-top:0;margin-top:6px}
+#hsdev:empty{display:none}
+/* tap popup in live mode */
+.tp-wide{grid-column:1/3}
+.tp-wide b{display:flex;align-items:center;gap:6px}
+.tp-wide b svg{width:18px;height:18px;flex:none}
+.tp-wide b svg path{fill:var(--cm-ink,#0d3640);transform-origin:0 0}
+.tp-wide em{display:block;font-style:normal;font-size:10.5px;color:var(--cm-ink-soft,#4a656c);line-height:1.35}
+@media(prefers-reduced-motion:reduce){.lv-dot{animation:none}}
+#lplay{width:38px;height:38px;padding:0;border-radius:50%;background:var(--cm-sun,#e8762f)!important;color:#fff;box-shadow:0 3px 10px rgba(232,118,47,.35)}
+#lplay:hover{background:var(--cm-sun-deep,#b4471c)!important}
+@media(max-width:900px){#lplay{width:34px;height:34px}}
+@media(max-width:900px){.maplibregl-ctrl-top-right{top:100px}}

@@ -28,7 +28,7 @@
 /* ---- Liquid glass (Dec 2026): translucent, blurred panels so the map shows through ---- */
 :root{--glass:rgba(255,255,255,.52);--glass-strong:rgba(255,255,255,.68);--glass-edge:rgba(255,255,255,.62);
  --glass-shadow:0 10px 30px rgba(4,52,62,.16),0 1px 2px rgba(4,52,62,.10),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.18);
- --glass-blur:blur(18px) saturate(180%)}
+ --glass-blur:blur(10px) saturate(150%)} /* lighter blur: the panels sit over a WebGL map that redraws every frame */
 .tools,.modes,.legend,footer,#panel,#factor,.maplibregl-ctrl-group{background:var(--glass)!important;border:1px solid var(--glass-edge)!important;box-shadow:var(--glass-shadow)!important;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
 #panel{background:var(--glass-strong)!important}
 .tools select,.tools button:not(.on),.modes button:not(.on),footer button:not(.on):not(#play){background:transparent}
@@ -40,7 +40,7 @@
 .legend b,.legend small,footer small,#period{text-shadow:0 0 8px rgba(255,255,255,.7)}
 
 /* tap popup */
-.tap{z-index:10}
+.tap{z-index:810}
 .tap .maplibregl-popup-content{width:236px;padding:12px 14px 12px;border-radius:18px;background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);font:inherit;color:var(--cm-ink,#0d3640);animation:tp-in .18s ease-out}
 .tap .maplibregl-popup-tip{display:none}
 .tap .maplibregl-popup-close-button{top:8px;right:8px;width:24px;height:24px;border-radius:50%;font-size:16px;line-height:22px;color:var(--cm-ink-soft,#4a656c);background:rgba(255,255,255,.55)}
@@ -68,3 +68,89 @@
 }
 @media(max-width:900px){.tap .maplibregl-popup-content{width:206px;padding:10px 12px}.tp-num{font-size:23px}.tp-grid b{font-size:13px}.tp-grid{gap:4px}}
 @media(prefers-reduced-motion:reduce){.tap .maplibregl-popup-content{animation:none}}
+
+/* ---- Place pins (Dec 2026): white glass body, coloured ring + icon, small heat badge ---- */
+.pin3d .pin,.type-symbol{position:relative;background:radial-gradient(circle at 34% 28%,#fff 0,#f4f6f8 55%,#e3e8ee 100%);color:var(--c,#334155);border:2.5px solid var(--c,#334155);box-shadow:0 2px 6px rgba(9,30,40,.32),0 0 0 2px rgba(255,255,255,.7)}
+.pin3d .pin svg,.type-symbol svg{stroke-width:2.4}
+.pin3d .pin.on{background:radial-gradient(circle at 34% 28%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 70%);color:#fff;border-color:#fff;box-shadow:0 0 0 3px var(--c),0 4px 12px rgba(9,30,40,.4)}
+.pin3d .hb{position:absolute;right:-3px;top:-3px;width:34%;height:34%;min-width:8px;min-height:8px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.pin3d:hover .pin{transform:scale(1.15)}
+#key span{color:var(--c)}
+
+/* ---- legend fades back while NDVI / NDBI is shown ---- */
+.legend,#factor{transition:opacity .5s ease,transform .5s ease}
+.legend.dim{opacity:.35}
+#factor:not([hidden]){animation:cm-in .4s ease}
+#panel:not([hidden]){animation:cm-in .25s ease}
+@keyframes cm-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* ---- weather card ---- */
+.wx{position:absolute;z-index:806;top:12px;right:52px;width:248px;border-radius:18px;background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);color:var(--cm-ink,#0d3640);font-size:13px;overflow:hidden}
+.wx-head{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;width:100%;padding:9px 12px;cursor:pointer}
+.wx-head>svg:first-child{width:22px;height:22px;color:#c2700f}
+.wx-head span b{display:block;font-size:13.5px;line-height:1.25}
+.wx-head span small{display:block;font-size:11px;color:var(--cm-ink-soft,#4a656c)}
+.wx-head>svg:last-child{width:16px;height:16px;transition:transform .3s ease}
+#wx-sum{display:none!important}
+.wx-tog button{white-space:nowrap}
+.wx.closed .wx-head>svg:last-child{transform:rotate(-90deg)}
+.wx-body{display:grid;gap:8px;padding:0 12px 11px;max-height:520px;transition:max-height .35s ease,opacity .3s ease,padding .35s ease}
+.wx.closed .wx-body{max-height:0;opacity:0;padding-bottom:0}
+.wx-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wx-grid>div,.wx-wind{padding:6px 8px;border-radius:11px;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.5)}
+.wx small{font-size:10.5px;color:var(--cm-ink-soft,#4a656c);line-height:1.3}
+.wx-grid small,.wx-wind small{display:block}
+.wx b{font-variant-numeric:tabular-nums}
+.wx-grid b{font-size:15px}
+.wx em{display:block;font-style:normal;font-size:10.5px;color:var(--cm-ink-soft,#4a656c);line-height:1.3}
+.wx-wind{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:10px}
+.wx-wind b{font-size:15px}
+.wx-wind svg{width:62px;height:62px;overflow:visible}
+.wx-wind .ring{fill:rgba(255,255,255,.55);stroke:rgba(13,54,64,.18)}
+.wx-wind .ring2{fill:none;stroke:rgba(13,54,64,.12);stroke-dasharray:2 3}
+.wx-wind .pt{fill:#3d8fa0;fill-opacity:.55;transform-origin:0 0;transition:transform .9s cubic-bezier(.45,0,.55,1)}
+.wx-wind text{font-size:11px;font-weight:700;fill:var(--cm-ink-soft,#4a656c);text-anchor:middle;dominant-baseline:middle}
+.wx-wind .arrow{transition:transform .9s cubic-bezier(.45,0,.55,1)}
+.wx-wind .arrow path{fill:var(--cm-ink,#0d3640);stroke:#fff;stroke-width:1.5;paint-order:stroke}
+.wx-sun{display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.35}
+.wx-sun svg{width:16px;height:16px;flex:none;color:#c2700f}
+.wx-sun+.wx-sun svg{color:#6b8790}
+.wx-tog{display:flex;gap:6px}
+.wx-tog button{flex:1;justify-content:center;gap:5px;padding:6px 8px;border-radius:999px;border:1px solid rgba(13,54,64,.15);background:rgba(255,255,255,.5);font:inherit;font-size:12px;font-weight:600;color:var(--cm-ink,#0d3640);cursor:pointer;transition:background .25s,color .25s}
+.wx-tog button svg{width:15px;height:15px}
+.wx-tog button.on{background:var(--cm-teal,#006776);color:#fff;border-color:transparent}
+.wx-tog button:disabled{opacity:.5;cursor:default}
+.wx-note{display:block;font-size:10px!important;line-height:1.4!important}
+canvas.wind{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s ease}
+canvas.wind.on{opacity:1}
+
+@media(max-width:900px){
+ .wx{top:auto;bottom:62px;right:8px;width:228px;font-size:12px;border-radius:15px;transition:width .3s ease}
+ .wx.closed{width:auto;max-width:200px}
+ .wx.closed #wx-when{display:none}.wx.closed #wx-sum{display:block!important;white-space:nowrap}
+ .wx.closed .wx-head span b{display:none}
+ .wx-tog button{padding:5px 6px;font-size:11.5px}
+ .wx-head{padding:6px 10px}.wx-head>svg:first-child{width:18px;height:18px}
+ .wx-head span b{font-size:12.5px}
+ .wx-body{padding:0 9px 9px;gap:6px;max-height:330px;overflow:auto}
+ .wx-grid b,.wx-wind b{font-size:13.5px}
+ .wx-wind{grid-template-columns:48px 1fr}.wx-wind svg{width:48px;height:48px}
+ #factor{bottom:118px}
+}
+
+/* ---- HeatScout box in the layers panel ---- */
+.hs-box{margin-top:12px;padding-top:10px;border-top:1px solid rgba(13,54,64,.12);max-width:250px}
+.hs-box>b{display:flex;align-items:center;gap:6px;font-size:13px}
+.hs-box>b svg{width:16px;height:16px;color:var(--cm-teal,#006776)}
+.hs-box>div{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 5px}
+.hs-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid rgba(13,54,64,.18);background:rgba(255,255,255,.6);font:inherit;font-size:12px;font-weight:600;color:var(--cm-ink,#0d3640);cursor:pointer;margin:0!important}
+.hs-btn svg{width:14px;height:14px}
+.hs-btn:hover{background:#fff}
+#hsstat{display:block;font-size:11.5px;line-height:1.4}
+.hs-demo{font-style:normal;color:#a13d12;font-weight:600}
+.wx-live{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--cm-teal,#006776);color:#fff!important;font-size:12px;font-weight:600;text-decoration:none}
+.wx-live svg{width:15px;height:15px}
+.wx-live:hover{background:var(--cm-teal-deep,#044753)}
+@media(max-width:900px){header a{white-space:nowrap}}
+/* lighter drawing mode on slow machines (set by explore.js): no blur behind panels */
+body.lite{--glass:rgba(255,255,255,.88);--glass-strong:rgba(255,255,255,.94);--glass-blur:none}

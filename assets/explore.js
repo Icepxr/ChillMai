@@ -1,5 +1,7 @@
 // CHILLMAI main map: 3D, weather-adjusted heat (MapLibre GL). Rewritten from Leaflet by Claude, Dec 2026.
-// Ground: assets/maps/adj10-<period>.png (30 m anomaly, smooth-resampled to 10 m). Buildings: data/heat3d/tiles (Google Open Buildings v3 + 2.5D heights).
+// Ground: assets/maps/adj10-<period>.png (30 m anomaly, smooth-resampled to 10 m). Buildings: data/heat3d/tiles (Google Open Buildings v3,
+// height = median of Open Buildings 2.5D 2020-2023). Terrain: data/heat3d/terrain (Copernicus GLO-30, terrain-RGB). Per-year weather card: assets/weather.js.
+// Live wind, clouds, today's heat and HeatScout field data are on live.html (assets/live.js, assets/heatscout.js).
 const $=id=>document.getElementById(id)
 const B={w:98.9365,s:18.749603448275863,e:99.02470168067227,n:18.8155}
 const CORNERS=[[B.w,B.n],[B.e,B.n],[B.e,B.s],[B.w,B.s]]
@@ -16,33 +18,53 @@ if(!window.maplibregl||(maplibregl.supported&&!maplibregl.supported({failIfMajor
  $('map').innerHTML='<p style="padding:24px">เบราว์เซอร์นี้แสดงแผนที่ 3 มิติไม่ได้ (ต้องเปิด WebGL) ลองเปิดด้วย Chrome, Safari หรือ Edge รุ่นใหม่</p>'
 }
 const map=new maplibregl.Map({container:'map',
- style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#d4dedc'}}]},
+ style:{version:8,sources:{},transition:{duration:reduce?0:600,delay:0},layers:[{id:'bg',type:'background',paint:{'background-color':'#dfe6e2'}}]},
  bounds:areas[0],fitBoundsOptions:{padding:20},pitch:50,bearing:bearings[0],maxPitch:70,
  maxBounds:[[B.w-.03,B.s-.025],[B.e+.03,B.n+.025]],dragRotate:true,
- attributionControl:{compact:true,customAttribution:'Landsat 8/9 (USGS) · Google Open Buildings 2.5D · Sentinel-2 · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}})
+ pixelRatio:Math.min(devicePixelRatio||1,1.5),fadeDuration:150, // retina screens draw 1.5x instead of 2x: about 45% fewer pixels per frame
+ attributionControl:{compact:true,customAttribution:'Landsat 8/9 (USGS) · Google Open Buildings 2.5D · Sentinel-2 · Copernicus DEM GLO-30 · ERA5-Land · CHIRPS · MODIS · Open-Meteo · NASA GIBS (Himawari-9, NOAA-20 VIIRS) · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}})
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right')
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right')
 // building colour for year a blended toward year b by t (0..1); missing years fall back to the other year
 const bmix=(a,b,t)=>{const va=['coalesce',['get','a'+a],['get','a'+b]],vb=['coalesce',['get','a'+b],['get','a'+a]]
  return ['case',['any',['has','a'+a],['has','a'+b]],['interpolate',['linear'],['/',t<=0?va:t>=1?vb:['+',['*',va,1-t],['*',vb,t]],10],...STOPS],'#bcc2c9']}
-const bcolor=j=>mode?'#ece7dc':bmix(j,j,1)
-const FADE=900
+const bcolor=(j,m=mode)=>m?'#ece7dc':bmix(j,j,1)
+const FADE=900,ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2
+const groundUrl=(m,j)=>m?'assets/maps/index'+m+'-'+j+'.png':'assets/maps/adj10-'+j+'.png'
 // preload every year's ground image so the fade starts without waiting for the network
-for(let j=0;j<11;j++)Object.assign(new Image(),{src:'assets/maps/adj10-'+j+'.png'})
-let front='heat',base=.82,heatTok=0,bldTok=0,shownYear=0
+for(let j=0;j<11;j++)Object.assign(new Image(),{src:groundUrl(0,j)})
+let base=.82,bldTok=0,shownYear=0,shownMode=0,ground=null
+// Each image layer comes as a pair: the next image loads into the hidden one, then fades in on top.
+// Used for every change of ground data (year, heat / NDVI / NDBI).
+function fader(a,b,before,target){
+ let front=a,tok=0
+ return{get front(){return front},
+  set(v){map.setPaintProperty(front,'raster-opacity',v)},
+  now(url){++tok;map.getSource(front).updateImage({url:abs(url),coordinates:CORNERS})},
+  go(url,then){
+   const back=front===a?b:a,t=++tok;let done=false
+   const show=()=>{if(done||t!==tok)return;done=true
+    then&&then();map.moveLayer(back,before);map.setPaintProperty(back,'raster-opacity',target())
+    const old=front;front=back;setTimeout(()=>{if(front!==old)map.setPaintProperty(old,'raster-opacity',0)},reduce?0:FADE)}
+   const onData=e=>{if(e.sourceId===back&&e.isSourceLoaded){map.off('sourcedata',onData);show()}}
+   map.on('sourcedata',onData);map.setPaintProperty(back,'raster-opacity',0)
+   map.getSource(back).updateImage({url:abs(url),coordinates:CORNERS})
+   setTimeout(()=>{map.off('sourcedata',onData);show()},2500)}} // fallback if the load event is missed
+}
 const roadsFC={type:'FeatureCollection',features:streets.map(([k,pts])=>({type:'Feature',properties:{k},geometry:{type:'LineString',coordinates:pts.map(([la,ln])=>[ln,la])}}))}
 const empty={type:'FeatureCollection',features:[]}
 map.on('load',()=>{
  map.addSource('base',{type:'image',url:abs('data/wide-cache/landsat-2025-truecolor.jpg'),coordinates:CORNERS})
- map.addSource('heat',{type:'image',url:abs('assets/maps/adj10-0.png'),coordinates:CORNERS})
- map.addSource('heat2',{type:'image',url:abs('assets/maps/adj10-0.png'),coordinates:CORNERS})
- map.addSource('idx',{type:'image',url:abs('assets/maps/index1-0.png'),coordinates:CORNERS})
+ for(const id of ['g1','g2'])map.addSource(id,{type:'image',url:abs(groundUrl(0,0)),coordinates:CORNERS})
+ const dem={type:'raster-dem',tiles:[abs('data/heat3d/terrain/')+'{z}/{x}/{y}.png'],tileSize:256,minzoom:10,maxzoom:13,encoding:'mapbox',bounds:[B.w-.03,B.s-.025,B.e+.03,B.n+.025]}
+ map.addSource('dem',dem);map.addSource('shade',dem)
  map.addSource('roads',{type:'geojson',data:roadsFC})
  map.addSource('focus',{type:'geojson',data:empty})
  map.addSource('bld',{type:'vector',tiles:[abs('data/heat3d/tiles/')+'{z}/{x}/{y}.pbf'],minzoom:11,maxzoom:15,bounds:[B.w,B.s,B.e,B.n]})
+ map.addLayer({id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':.5,'hillshade-shadow-color':'#56707a','hillshade-highlight-color':'#fbfdf9','hillshade-accent-color':'#7f989c','hillshade-illumination-direction':315}})
  map.addLayer({id:'base',type:'raster',source:'base',paint:{'raster-fade-duration':0}})
- for(const [id,o] of [['heat',base],['heat2',0]])map.addLayer({id,type:'raster',source:id,paint:{'raster-opacity':o,'raster-opacity-transition':{duration:reduce?0:FADE,delay:0},'raster-fade-duration':0,'raster-resampling':'linear'}})
- map.addLayer({id:'idx',type:'raster',source:'idx',layout:{visibility:'none'},paint:{'raster-opacity':.82,'raster-fade-duration':0}})
+ const fade={duration:reduce?0:FADE,delay:0}
+ for(const [id,o] of [['g1',base],['g2',0]])map.addLayer({id,type:'raster',source:id,paint:{'raster-opacity':o,'raster-opacity-transition':fade,'raster-fade-duration':0,'raster-resampling':'linear'}})
  map.addLayer({id:'outline',type:'line',source:{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:[...CORNERS,CORNERS[0]]}}},paint:{'line-color':'#074e57','line-width':2,'line-dasharray':[3,2.5]}})
  map.addLayer({id:'water',type:'line',source:'roads',filter:['==',['get','k'],2],paint:{'line-color':'#3589a4','line-width':['interpolate',['linear'],['zoom'],12,1.5,16,4],'line-opacity':.85}})
  map.addLayer({id:'road',type:'line',source:'roads',filter:['!=',['get','k'],2],paint:{'line-color':'#fff','line-opacity':['case',['==',['get','k'],0],.5,.86],'line-width':['interpolate',['linear'],['zoom'],12,['case',['==',['get','k'],0],.6,1.6],16,['case',['==',['get','k'],0],2,5]]}})
@@ -50,9 +72,18 @@ map.on('load',()=>{
  map.addLayer({id:'focus-line',type:'line',source:'focus',paint:{'line-color':'#153747','line-width':2}})
  map.addLayer({id:'bld',type:'fill-extrusion',source:'bld','source-layer':'b',minzoom:11,
   paint:{'fill-extrusion-color':bcolor(0),'fill-extrusion-height':['*',['get','h'],exaggerate],'fill-extrusion-opacity':['interpolate',['linear'],['zoom'],11,.75,14,.93],'fill-extrusion-vertical-gradient':true}})
- ready=true;change(period);plot()
+ ground=fader('g1','g2','outline',()=>base)
+ ready=true;change(period);set3d(is3d,false);plot();window.onMapReady&&onMapReady();document.dispatchEvent(new Event('cm:ready'))
  if(innerWidth<900)document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
 })
+// Adaptive quality: if the map draws slowly while it moves (median frame > 28 ms over ~90 frames), drop to 1x resolution
+// and turn off the glass blur. Checked once per visit; most of the cost on slow laptops is GPU fill, not script.
+;(()=>{let dts=[],last=0,done=false
+ const tick=()=>{if(done)return;const t=performance.now();if(last&&t-last<250)dts.push(t-last);last=t
+  if(dts.length>=90){done=true;dts.sort((a,b)=>a-b);const med=dts[dts.length>>1]
+   if(med>28){map.setPixelRatio(1);document.body.classList.add('lite');console.info('CHILLMAI: lighter drawing mode (median frame '+med.toFixed(0)+' ms)')}
+   map.off('move',tick)}}
+ map.on('move',tick);map.on('moveend',()=>{last=0})})()
 map.on('error',e=>{const m=e&&e.error&&e.error.message||'';if(!/abort/i.test(m))console.warn('map',m)})
 
 // labels for well-known areas
@@ -65,10 +96,15 @@ let period=0,category=-1,selected=null,timer,visible=[],pair=[0,1],mode=0
 const escapeName=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const name=p=>escapeName(p[0]),value=p=>p[7+period],fmt=x=>x==null?'ไม่มีข้อมูล':(x>0.05?'+':x<-0.05?'−':'')+Math.abs(x).toFixed(1)+'°C'
 const ll=p=>[p[3],p[2]]
+// pin colours: jewel tones that stay readable on both the teal (cool) and orange (hot) ends of the heat scale
 const types={
- School:['โรงเรียน','#006776'],Landmark:['วัด','#97420b'],
- Store:['ตลาด','#a12458'],Images:['พิพิธภัณฑ์ / ศิลปะ','#514095'],MapPin:['จุดอื่น ๆ','#21527b']
+ School:['โรงเรียน','#1f5fbf'],Landmark:['วัด','#a8650a'],
+ Store:['ตลาด','#be185d'],Images:['พิพิธภัณฑ์ / ศิลปะ','#6d3fd1'],MapPin:['จุดอื่น ๆ','#334155']
 }
+// heat value -> colour on the same scale as the map (for the small badge on each pin)
+const heatColor=v=>{if(v==null)return '#bcc2c9';const st=[[-5,[0,103,118]],[-2.5,[0,169,157]],[0,[246,241,226]],[2.5,[232,118,47]],[5,[166,30,45]]]
+ v=Math.max(-5,Math.min(5,v));let i=0;while(i<3&&v>st[i+1][0])i++
+ const [a,c1]=st[i],[b,c2]=st[i+1],t=(v-a)/(b-a);return 'rgb('+c1.map((x,k)=>Math.round(x+(c2[k]-x)*t)).join(',')+')'}
 const symbols=Object.fromEntries(Object.keys(types).map(k=>[k,lucide.createElement(lucide.icons[k]).outerHTML]))
 function icon(p){
  if(!p[1])return 'School'
@@ -80,7 +116,9 @@ function icon(p){
 const nav=[...document.querySelectorAll('nav button')],cats=[...$('cats').children]
 let pins=[],focusPins=[]
 const clearFocus=()=>{focusPins.forEach(m=>m.remove());focusPins=[];map.getSource('focus')?.setData(empty)}
+const isLive=()=>!!(window.LIVE&&LIVE.on)
 function show(id){
+ if(isLive()&&(id==='browse'||id==='detail'))id='live'
  for(const el of document.querySelectorAll('article'))el.hidden=el.id!==id
  nav.forEach((b,i)=>b.classList.toggle('on',i===({browse:0,detail:0,compare:1,method:2})[id]))
  document.querySelector('aside').scrollTop=0
@@ -89,28 +127,39 @@ function show(id){
  if(id==='browse')selected=null
 }
 nav.forEach((b,i)=>b.onclick=()=>show(['browse','compare','method'][i]))
+function pinHTML(p,active){const k=icon(p);return '<div class="pin'+(active?' on':'')+'" style="--c:'+types[k][1]+'">'+symbols[k]+'<i class="hb" style="background:'+badge(p)+'"></i></div>'}
+const badge=p=>isLive()?LIVE.color(p):heatColor(value(p))
+function pinTitle(el,p){el.title=types[icon(p)][0]+' · '+p[0]+' · '+(isLive()?LIVE.label(p):fmt(value(p)));el.setAttribute('aria-label',el.title)}
 function marker(p,active=false){
- const z=map.getZoom(),size=active?40:z>=15?30:23,k=icon(p)
+ const z=map.getZoom(),size=active?40:z>=15?30:23
  const el=document.createElement('button')
  el.className='pin3d';el.style.width=el.style.height=size+'px'
- el.title=types[k][0]+' · '+p[0]+' · '+fmt(value(p));el.setAttribute('aria-label',el.title)
- el.innerHTML='<div class="pin" style="background:'+types[k][1]+'">'+symbols[k]+'</div>'
- el.onclick=e=>{e.stopPropagation();detail(p)}
+ pinTitle(el,p);el.innerHTML=pinHTML(p,active)
+ el.onclick=e=>{e.stopPropagation();isLive()?LIVE.place(p):detail(p)}
  const m=new maplibregl.Marker({element:el}).setLngLat(ll(p)).addTo(map)
  if(active)el.style.zIndex=5
  return m
 }
+// Pins are kept between redraws: which pins show depends only on the view (fixed priority order),
+// never on the selected year, so playing through the years only recolours the badges.
+const order=new Map(places.map((p,i)=>[p,i]))
+let pinMap=new Map()
 function plot(){
- pins.forEach(m=>m.remove());pins=[]
- if(!$('pins').checked){$('key').textContent='ซ่อนหมุดสถานที่';return}
- const used=[],z=map.getZoom(),c=map.getCanvas(),W=c.clientWidth,H=c.clientHeight
- for(const p of visible){
+ if(!$('pins').checked){pinMap.forEach(m=>m.remove());pinMap=new Map();pins=[];$('key').textContent='ซ่อนหมุดสถานที่';return}
+ const used=[],keep=new Map(),z=map.getZoom(),c=map.getCanvas(),W=c.clientWidth,H=c.clientHeight,size=(z>=15?30:23)+'px'
+ for(const p of [...visible].sort((a,b)=>order.get(a)-order.get(b))){
   const pt=map.project(ll(p))
   if(pt.x<-20||pt.y<-20||pt.x>W+20||pt.y>H+20)continue
-  if(z<16&&used.some(q=>Math.hypot(pt.x-q.x,pt.y-q.y)<(z<15?31:35)))continue
-  used.push(pt);pins.push(marker(p))
+  if(z<16&&used.some(q=>Math.hypot(pt.x-q.x,pt.y-q.y)<(z<14?38:z<15?33:35)))continue
+  used.push(pt)
+  let m=pinMap.get(p)
+  if(m){const el=m.getElement();el.style.width=el.style.height=size;pinTitle(el,p);el.querySelector('.hb').style.background=badge(p)}
+  else m=marker(p)
+  keep.set(p,m)
  }
- $('key').innerHTML=Object.keys(types).filter(k=>visible.some(p=>icon(p)===k)).map(k=>'<span style="color:'+types[k][1]+'">'+symbols[k]+types[k][0]+'</span>').join('')
+ pinMap.forEach((m,p)=>{if(!keep.has(p))m.remove()})
+ pinMap=keep;pins=[...keep.values()]
+ $('key').innerHTML=Object.keys(types).filter(k=>visible.some(p=>icon(p)===k)).map(k=>'<span style="--c:'+types[k][1]+'">'+symbols[k]+types[k][0]+'</span>').join('')
 }
 map.on('moveend',plot)
 function draw(){
@@ -120,7 +169,7 @@ function draw(){
  $('count').textContent=visible.length+' สถานที่'
  $('summary').textContent=$('area').selectedOptions[0].text+' · รัศมี 150 ม.'
  $('metrics').innerHTML=summary(visible)
- $('list').innerHTML=visible.map(p=>'<button><i class="type-symbol" style="background:'+types[icon(p)][1]+'">'+symbols[icon(p)]+'</i><span>'+name(p)+'<small>ร้อนกว่าเมือง ≥2°C · '+p[5]+' จาก '+p[6]+' ปี</small></span><b style="color:'+(value(p)>=2?'#b63527':value(p)<0?'#00796f':'#195965')+'">'+fmt(value(p))+'</b></button>').join('')||'ไม่พบสถานที่ในกรอบที่เลือก'
+ $('list').innerHTML=visible.map(p=>'<button><i class="type-symbol" style="--c:'+types[icon(p)][1]+'">'+symbols[icon(p)]+'</i><span>'+name(p)+'<small>ร้อนกว่าเมือง ≥2°C · '+p[5]+' จาก '+p[6]+' ปี</small></span><b style="color:'+(value(p)>=2?'#b63527':value(p)<0?'#00796f':'#195965')+'">'+fmt(value(p))+'</b></button>').join('')||'ไม่พบสถานที่ในกรอบที่เลือก'
  Array.from($('list').children).forEach((b,i)=>b.onclick=()=>detail(visible[i]))
  lucide.createIcons();plot()
 }
@@ -153,64 +202,80 @@ function compare(){
  if(cam)camera({...cam,pitch:is3d?45:0})
  for(const p of [a,b])focusPins.push(marker(p,true))
 }
-// smooth year-to-year change: new ground image fades in on top; building colours blend in a few steps
-function fadeHeat(j,then){
- const back=front==='heat'?'heat2':'heat',tok=++heatTok,url=abs('assets/maps/adj10-'+j+'.png')
- let done=false
- const show=()=>{if(done||tok!==heatTok)return;done=true
-  then&&then();map.moveLayer(back,'idx');map.setPaintProperty(back,'raster-opacity',base)
-  const old=front;front=back;setTimeout(()=>{if(front!==old)map.setPaintProperty(old,'raster-opacity',0)},reduce?0:FADE)}
- const onData=e=>{if(e.sourceId===back&&e.isSourceLoaded){map.off('sourcedata',onData);show()}}
- map.on('sourcedata',onData);map.setPaintProperty(back,'raster-opacity',0)
- map.getSource(back).updateImage({url,coordinates:CORNERS})
- setTimeout(()=>{map.off('sourcedata',onData);show()},2500) // fallback if the load event is missed
-}
-function tweenBuildings(j){
- const from=shownYear,tok=++bldTok;shownYear=j
- if(mode||reduce||from===j){map.setPaintProperty('bld','fill-extrusion-color',bcolor(j));return}
- const steps=innerWidth<900?4:8,t0=performance.now();let last=-1
+// building colours blend in a few steps (8 on desktop, 4 on phones) so the change reads as a fade
+function tween(fn){
+ const tok=++bldTok
+ if(reduce){map.setPaintProperty('bld','fill-extrusion-color',fn(1));return}
+ const steps=innerWidth<900?3:5,t0=performance.now();let last=-1
  const tick=()=>{if(tok!==bldTok)return
-  const x=Math.min(1,(performance.now()-t0)/FADE),e=x<.5?2*x*x:1-(-2*x+2)**2/2,q=Math.round(e*steps)/steps
-  if(q!==last){last=q;map.setPaintProperty('bld','fill-extrusion-color',bmix(from,j,q))}
+  const x=Math.min(1,(performance.now()-t0)/FADE),q=Math.round(ease(x)*steps)/steps
+  if(q!==last){last=q;map.setPaintProperty('bld','fill-extrusion-color',fn(q))}
   if(x<1)requestAnimationFrame(tick)}
  tick()
 }
-function change(j){
- period=j;if(j)$('year').value=j
+function tweenBuildings(j){
+ if(isLive())return
+ const from=shownYear,fromMode=shownMode;shownYear=j;shownMode=mode
+ if(fromMode!==mode){const A=bcolor(from,fromMode),Z=bcolor(j);return tween(q=>q<=0?A:q>=1?Z:['interpolate',['linear'],q,0,A,1,Z])}
+ if(mode||from===j){++bldTok;map.setPaintProperty('bld','fill-extrusion-color',bcolor(j));return}
+ tween(q=>bmix(from,j,q))
+}
+// year slider glides between steps instead of jumping
+let slideRaf=0
+function glide(to){
+ cancelAnimationFrame(slideRaf);const el=$('year'),from=+el.value
+ if(reduce||Math.abs(to-from)<.01){el.value=to;return}
+ const t0=performance.now(),d=Math.min(1100,650+Math.abs(to-from)*60) // about as long as the map crossfade
+ const step=()=>{const x=Math.min(1,(performance.now()-t0)/d);el.value=from+(to-from)*ease(x);if(x<1)slideRaf=requestAnimationFrame(step)};step()
+}
+function change(j,fromSlider=false){
+ period=j;if(j&&!fromSlider)glide(j)
  $('period').textContent=j?2015+j:'2013–2025'
  if(!reduce){const el=$('period');el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick')}
  document.querySelector('footer small').textContent='มี.ค.–พ.ค. · '+[52,5,2,2,6,4,2,4,4,8,8][j]+' ภาพ · Landsat 8 / 9 · หักผลอากาศรายวัน'+(j===6||j===7?' · สีเทาไม่มีข้อมูล':'')
  document.querySelector('.legend b').textContent='ร้อนกว่าค่ากลางเมือง °C'+(j===6||j===7?' · เทา = ไม่มีข้อมูล':'')
  $('all').classList.toggle('on',!j)
  if(ready){
-  fadeHeat(j,()=>tweenBuildings(j))
-  if(mode)map.getSource('idx').updateImage({url:abs('assets/maps/index'+mode+'-'+j+'.png'),coordinates:CORNERS})
+  ground.go(groundUrl(mode,j),()=>tweenBuildings(j))
  }
+ window.onPeriod&&onPeriod(j)
  draw()
  if(!$('detail').hidden)detail(selected,false)
 }
 function stop(){clearInterval(timer);timer=null;$('play').innerHTML='<i data-lucide="play"></i>';$('play').title='เล่นย้อนหลัง';lucide.createIcons()}
 $('play').onclick=()=>{if(timer)return stop();$('play').innerHTML='<i data-lucide="pause"></i>';$('play').title='หยุด';const next=()=>change(period%10+1);next();timer=setInterval(next,2300)}
-$('year').oninput=e=>{stop();change(+e.target.value)}
+let dragging=false
+$('year').addEventListener('pointerdown',()=>{dragging=true;cancelAnimationFrame(slideRaf)})
+$('year').oninput=e=>{if(!dragging)cancelAnimationFrame(slideRaf);stop();const j=Math.round(+e.target.value);if(j!==period)change(j,true)}
+$('year').onchange=e=>{dragging=false;glide(Math.round(+e.target.value))}
+addEventListener('pointerup',()=>{if(dragging){dragging=false;glide(Math.max(1,period))}})
 $('all').onclick=()=>{stop();change(0)}
 $('q').oninput=$('sort').onchange=draw
 cats.forEach((b,i)=>b.onclick=()=>{category=i-1;cats.forEach(el=>el.classList.toggle('on',el===b));draw();fit()})
 $('area').onchange=()=>{$('q').value='';show('browse');fit();draw()}
 $('home').onclick=()=>{show('browse');fit();draw()}
-$('opacity').oninput=e=>{base=e.target.value/100;if(ready){map.setPaintProperty(front,'raster-opacity',base);map.setPaintProperty('idx','raster-opacity',base)}}
+$('opacity').oninput=e=>{base=e.target.value/100;if(ready)ground.set(base)}
 $('layers').onclick=()=>$('panel').hidden=!$('panel').hidden
 $('pins').onchange=plot
 $('roads').onchange=e=>{for(const id of ['road','water'])map.setLayoutProperty(id,'visibility',e.target.checked?'visible':'none')}
 $('height').oninput=e=>{exaggerate=+e.target.value;$('heightv').textContent=exaggerate;if(ready)map.setPaintProperty('bld','fill-extrusion-height',['*',['get','h'],exaggerate])}
-function set3d(on){
+// raised ground (Copernicus GLO-30). Switching terrain during a camera animation stalls MapLibre, so wait for the move to end.
+function terrain(){
+ if(map.isMoving())return map.once('moveend',terrain)
+ const want=is3d;if(!!map.getTerrain()!==want)map.setTerrain(want?{source:'dem',exaggeration:1}:null)
+}
+function set3d(on,move=true){
  is3d=on;$('b3d').classList.toggle('on',on);$('b3d').innerHTML='<i data-lucide="'+(on?'building-2':'map')+'"></i>'+(on?'3D':'2D');lucide.createIcons()
  $('b3d').title=on?'เปลี่ยนเป็นแผนที่แบนราบ 2D':'เปลี่ยนเป็น 3 มิติ'
- if(ready)map.setLayoutProperty('bld','visibility',on?'visible':'none')
- camera({pitch:on?55:0,bearing:on?map.getBearing()||bearings[$('area').selectedIndex]:0})
+ if(ready){map.setLayoutProperty('bld','visibility',on?'visible':'none');terrain()}
+ if(move)camera({pitch:on?55:0,bearing:on?map.getBearing()||bearings[$('area').selectedIndex]:0})
 }
 $('b3d').onclick=()=>set3d(!is3d)
 $('list').before(Object.assign(document.createElement('small'),{id:'key'}))
 document.querySelectorAll('.modes button').forEach((b,i)=>b.onclick=()=>{
+ if(i===3){if(!isLive()&&window.LIVE){stop();document.querySelectorAll('.modes button').forEach(el=>el.classList.toggle('on',el===b));$('factor').hidden=true;LIVE.enter()}return}
+ const wasLive=isLive()
+ if(wasLive){LIVE.exit();shownMode=i;shownYear=period}
  mode=i
  document.querySelectorAll('.modes button').forEach(el=>el.classList.toggle('on',el===b))
  $('factor').hidden=!i
@@ -218,11 +283,9 @@ document.querySelectorAll('.modes button').forEach((b,i)=>b.onclick=()=>{
   $('factor').className='scale'+i
   $('factor').textContent=i===1?'ความเขียว · NDVI 0 ถึง 0.8':'สิ่งปลูกสร้าง · NDBI −0.4 ถึง 0.4'
  }
- if(!ready)return
- if(i)map.getSource('idx').updateImage({url:abs('assets/maps/index'+i+'-'+period+'.png'),coordinates:CORNERS})
- map.setLayoutProperty('idx','visibility',i?'visible':'none')
- for(const id of ['heat','heat2'])map.setLayoutProperty(id,'visibility',i?'none':'visible')
- map.setPaintProperty('bld','fill-extrusion-color',bcolor(period))
+ document.querySelector('.legend').classList.toggle('dim',!!i)
+ if(wasLive){show('browse');change(period)} // fades the year's image back in and sets the building colours
+ else if(ready)ground.go(groundUrl(i,period),()=>tweenBuildings(period))
 })
 
 // tap anywhere on the map: 150 m neighbourhood (overall period) from data/heat3d/grid.json
@@ -254,6 +317,7 @@ popup.on('close',()=>tapMark.remove())
 const meter=v=>v==null?'':'<div class="tp-meter" aria-hidden="true"><i style="left:'+(Math.max(-5,Math.min(5,v))*10+50)+'%"></i></div>'
 const tone=v=>v==null?'':v>=2?'ร้อนกว่าเมืองชัดเจน':v>=.5?'อุ่นกว่าค่ากลางเล็กน้อย':v<=-.5?'เย็นกว่าค่ากลางของเมือง':'ใกล้ค่ากลางของเมือง'
 map.on('click',async e=>{
+ if(isLive())return LIVE.tap(e)
  await gridReady
  const s=around(e.lngLat.lat,e.lngLat.lng)
  const f=ready&&is3d&&map.getLayer('bld')?map.queryRenderedFeatures(e.point,{layers:['bld']})[0]:null
