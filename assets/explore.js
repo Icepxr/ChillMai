@@ -60,9 +60,10 @@ function draw(){
  const query=$('q').value.trim().toLowerCase(),sort=$('sort').selectedIndex
  visible=places.filter(p=>(category<0||p[1]===category)&&(p[0].toLowerCase().includes(query)||(query==='ช้างคลาน'&&areas[3].contains(xy(p)))||(p[0]==='Chiang Mai Night Bazaar'&&'ไนท์บาซาร์'.includes(query)))&&
  areas[$('area').selectedIndex].contains(xy(p)))
- visible.sort((a,b)=>sort===1?b[5]-a[5]:value(a)==null?1:value(b)==null?-1:(sort===2?1:-1)*(value(b)-value(a)))
+ visible.sort((a,b)=>sort===1?b[5]-a[5]:value(a)==null?1:value(b)==null?-1:(sort===2?-1:1)*(value(b)-value(a)))
  $('count').textContent=visible.length+' สถานที่'
  $('summary').textContent=$('area').selectedOptions[0].text+' · รัศมี 150 ม.'
+ $('metrics').innerHTML=summary(visible)
  $('list').innerHTML=visible.map(p=>'<button><i data-lucide="'+icon(p)+'"></i><span>'+name(p)+'<small>≥45°C · '+p[5]+' จาก '+p[6]+' ปี</small></span><b style="color:'+(value(p)>=45?'#b63527':'#195965')+'">'+fmt(value(p))+'</b></button>').join('')||'ไม่พบสถานที่ในกรอบที่เลือก'
  Array.from($('list').children).forEach((b,i)=>b.onclick=()=>detail(visible[i]))
  lucide.createIcons();plot()
@@ -72,13 +73,13 @@ function detail(p,move=true){
  if(move)map.setView(xy(p),16,{animate:false})
  L.circle(xy(p),{radius:150,color:'#153747',weight:2,fillOpacity:.08}).addTo(focus)
  marker(p,focus,true)
- $('detail').innerHTML='<button id="back">← รายชื่อสถานที่</button><h2>'+name(p)+'</h2><small>รัศมี 150 ม. · '+$('period').textContent+'</small><strong>'+fmt(value(p))+'</strong>พื้นผิว ≥45°C จำนวน '+p[5]+' จาก '+p[6]+' ปี<hr><b>อุณหภูมิพื้นผิว 2016–2025</b><div class="bars">'+p.slice(8).map((x,i)=>'<div>'+(x==null?'–':x.toFixed(1))+'<i style="background:'+(i+1===period?'#06645c':x>=45?'#c94730':'#eda948')+';height:'+Math.max(0,(x-25)*4)+'px"></i>'+(16+i)+'</div>').join('')+'</div><small>ฐานกราฟ 25°C · ปี ค.ศ. สองหลักท้าย</small><p>'+p[2]+', '+p[3]+'</p><button class="on" id="pair">เปรียบเทียบกับจุดอื่น</button><a target="_blank" href="https://www.openstreetmap.org/'+(p[4][0]==='n'?'node':'way')+'/'+p[4].slice(1)+'">ดูตำแหน่งต้นทาง ↗</a>'
+ $('detail').innerHTML='<button id="back">← รายชื่อสถานที่</button><h2>'+name(p)+'</h2><small>รัศมี 150 ม. · '+$('period').textContent+'</small><strong>'+fmt(value(p))+'</strong>พื้นผิว ≥45°C จำนวน '+p[5]+' จาก '+p[6]+' ปี<div class="metrics">'+summary([p])+'</div><hr><b>อุณหภูมิพื้นผิว 2016–2025</b><div class="bars">'+p.slice(8,18).map((x,i)=>'<div>'+(x==null?'–':x.toFixed(1))+'<i style="background:'+(i+1===period?'#06645c':x>=45?'#c94730':'#eda948')+';height:'+Math.max(0,(x-25)*4)+'px"></i>'+(16+i)+'</div>').join('')+'</div><small>ฐานกราฟ 25°C · ปี ค.ศ. สองหลักท้าย</small><p>'+p[2]+', '+p[3]+'</p><button class="on" id="pair">เปรียบเทียบกับจุดอื่น</button><a target="_blank" href="https://www.openstreetmap.org/'+(p[4][0]==='n'?'node':'way')+'/'+p[4].slice(1)+'">ดูตำแหน่งต้นทาง ↗</a>'
  $('back').onclick=()=>{show('browse');fit()}
  $('pair').onclick=()=>{pair=[places.indexOf(p),places.findIndex(q=>q[1]!==p[1])];show('compare')}
 }
 function compare(){
  const [a,b]=pair.map(i=>places[i])
- $('compare').innerHTML='<h2>เทียบสองสถานที่</h2>'+pair.map((id,i)=>'<select aria-label="สถานที่ '+(i+1)+'">'+places.map((p,j)=>'<option value="'+j+'" '+(j===id?'selected':'')+'>'+name(p)+'</option>').join('')+'</select>').join('')+'<p>มัธยฐานสิบปีต่างกัน <b>'+fmt(Math.abs(a[7]-b[7]))+'</b></p><table><tr><th>ปี</th><th>แห่งที่ 1</th><th>แห่งที่ 2</th></tr>'+a.slice(8).map((x,i)=>'<tr><td>'+(2016+i)+'</td><td>'+fmt(x)+'</td><td>'+fmt(b[i+8])+'</td></tr>').join('')+'</table>'
+ $('compare').innerHTML='<h2>เทียบสองสถานที่</h2>'+pair.map((id,i)=>'<select aria-label="สถานที่ '+(i+1)+'">'+places.map((p,j)=>'<option value="'+j+'" '+(j===id?'selected':'')+'>'+name(p)+'</option>').join('')+'</select>').join('')+'<p>มัธยฐานสิบปีต่างกัน <b>'+fmt(Math.abs(a[7]-b[7]))+'</b></p><table><tr><th>ปี</th><th>แห่งที่ 1</th><th>แห่งที่ 2</th></tr>'+a.slice(8,18).map((x,i)=>'<tr><td>'+(2016+i)+'</td><td>'+fmt(x)+'</td><td>'+fmt(b[i+8])+'</td></tr>').join('')+'</table>'
  $('compare').querySelectorAll('select').forEach((el,i)=>el.onchange=()=>{pair[i]=+el.value;show('compare')})
  map.fitBounds([xy(a),xy(b)],{padding:[65,90],maxZoom:16})
  for(const p of [a,b])marker(p,focus,true)
@@ -89,6 +90,7 @@ function change(j){
  document.querySelector('footer small').textContent='มี.ค.–พ.ค. · '+[41,6,3,4,4,5,2,3,5,6,3][j]+' ภาพ · Landsat 7 / 8 / 9'+(j===6?' · สีเทาไม่มีข้อมูล':'')
  document.querySelector('.legend b').textContent=j===6?'°C · เทา = ไม่มีข้อมูล':'อุณหภูมิพื้นผิว °C'
  $('all').classList.toggle('on',!j)
+ if(mode)layer.setUrl('assets/maps/index'+mode+'-'+j+'.png')
  heat.setUrl('assets/maps/explore-'+j+'.png')
  draw()
  if(!$('detail').hidden)detail(selected,false)
@@ -101,9 +103,36 @@ $('q').oninput=$('sort').onchange=draw
 cats.forEach((b,i)=>b.onclick=()=>{category=i-1;cats.forEach(el=>el.classList.toggle('on',el===b));draw();fit()})
 $('area').onchange=()=>{$('q').value='';show('browse');fit();draw()}
 $('home').onclick=()=>{show('browse');fit();draw()}
-$('opacity').oninput=e=>heat.setOpacity(e.target.value/100)
+$('opacity').oninput=e=>{heat.setOpacity(e.target.value/100);layer.setOpacity(e.target.value/100)}
 $('layers').onclick=()=>$('panel').hidden=!$('panel').hidden
 $('pins').onchange=plot
 $('roads').onchange=e=>e.target.checked?lines.addTo(map):lines.remove()
 $('list').before(Object.assign(document.createElement('small'),{id:'key'}))
+let mode=0
+const layer=L.imageOverlay('assets/maps/index1-0.png',bounds,{opacity:.82})
+const slider=$('swipe').querySelector('input')
+function clip(){
+ if(!mode)return
+ const x=map.containerPointToLayerPoint([map.getSize().x*slider.value/100,0]).x-map.latLngToLayerPoint(bounds[0]).x
+ layer.getElement().style.clipPath='inset(0 0 0 '+Math.max(0,x)+'px)'
+ $('swipe').style.setProperty('--cut',slider.value+'%')
+}
+map.on('move zoomend resize',clip)
+layer.on('load',clip)
+slider.oninput=clip
+document.querySelectorAll('.modes button').forEach((b,i)=>b.onclick=()=>{
+ mode=i
+ document.querySelectorAll('.modes button').forEach(el=>el.classList.toggle('on',el===b))
+ $('swipe').hidden=$('factor').hidden=!i
+ if(!i){layer.remove();return}
+ $('factor').className='scale'+i
+ $('factor').textContent=i===1?'ความเขียว · NDVI 0 ถึง 0.8':'สิ่งปลูกสร้าง · NDBI −0.4 ถึง 0.4'
+ layer.setUrl('assets/maps/index'+i+'-'+period+'.png').addTo(map);clip()
+})
+function summary(list){
+ const points=list.filter(p=>value(p)!=null)
+ if(!points.length)return 'ไม่มีข้อมูล'
+ const series=[points.map(value),...[0,1].map(i=>points.map(p=>p[18][period][i]))]
+ return series.map((a,i)=>'<div>'+['LST °C','NDVI','NDBI'][i]+'<b>'+(a.reduce((s,v)=>s+v,0)/a.length).toFixed(i?3:1)+'</b></div>').join('')+'<small>ค่าเฉลี่ย '+points.length+' จุด · '+$('period').textContent+'</small>'
+}
 cats[0].classList.add('on');show('browse');change(0)
