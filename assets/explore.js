@@ -84,7 +84,7 @@ function show(id){
  for(const el of document.querySelectorAll('article'))el.hidden=el.id!==id
  nav.forEach((b,i)=>b.classList.toggle('on',i===({browse:0,detail:0,compare:1,method:2})[id]))
  document.querySelector('aside').scrollTop=0
- clearFocus()
+ clearFocus();popup?.remove()
  if(id==='compare')compare()
  if(id==='browse')selected=null
 }
@@ -247,15 +247,25 @@ function around(lat,lng,r=150){
  const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0
  return{anom:A.length>=cnt/2?med(A):null,ndvi:med(N),bld:avg(F),h:avg(H),water:wat/cnt*100}
 }
-const popup=new maplibregl.Popup({closeButton:true,maxWidth:'260px',className:'tap'})
+const popup=new maplibregl.Popup({closeButton:true,closeOnClick:true,maxWidth:'none',offset:18,className:'tap',focusAfterOpen:false})
+const tapDot=Object.assign(document.createElement('div'),{className:'tap-dot'})
+const tapMark=new maplibregl.Marker({element:tapDot})
+popup.on('close',()=>tapMark.remove())
+const meter=v=>v==null?'':'<div class="tp-meter" aria-hidden="true"><i style="left:'+(Math.max(-5,Math.min(5,v))*10+50)+'%"></i></div>'
+const tone=v=>v==null?'':v>=2?'ร้อนกว่าเมืองชัดเจน':v>=.5?'อุ่นกว่าค่ากลางเล็กน้อย':v<=-.5?'เย็นกว่าค่ากลางของเมือง':'ใกล้ค่ากลางของเมือง'
 map.on('click',async e=>{
  await gridReady
- const s=around(e.lngLat.lat,e.lngLat.lng);if(!s)return
- const f=map.getLayer('bld')&&is3d?map.queryRenderedFeatures(e.point,{layers:['bld']})[0]:null
+ const s=around(e.lngLat.lat,e.lngLat.lng)
+ const f=ready&&is3d&&map.getLayer('bld')?map.queryRenderedFeatures(e.point,{layers:['bld']})[0]:null
  const b=f?.properties,ba=b&&b['a'+period]!=null?b['a'+period]/10:null
- popup.setLngLat(e.lngLat).setHTML((b?'<b>อาคารนี้</b><div class="tap-row"><span>สูงประมาณ</span><b>'+(+b.h).toFixed(0)+' ม.</b></div><div class="tap-row"><span>ความร้อนบริเวณอาคาร ('+$('period').textContent+')</span><b>'+fmt(ba)+'</b></div><hr>':'')+
-  '<b>รัศมี 150 ม. รอบจุดที่แตะ</b><div class="tap-big '+(s.anom>0?'hot':'cool')+'">'+fmt(s.anom)+'</div><small>ภาพรวม 2013–2025 เทียบค่ากลางเมือง</small>'+
-  [['อาคารปกคลุม',s.bld.toFixed(0)+'%'],['ความสูงอาคารเฉลี่ย',s.h.toFixed(1)+' ม.'],['ความเขียว (NDVI)',s.ndvi==null?'–':s.ndvi.toFixed(2)],['ผิวน้ำ',s.water.toFixed(0)+'%']].map(([k,v])=>'<div class="tap-row"><span>'+k+'</span><b>'+v+'</b></div>').join('')).addTo(map)
+ if(!s&&!b){popup.remove();return}
+ const cls=v=>v==null?'':v>0?'hot':'cool'
+ let html=''
+ if(s)html+='<div class="tp-head"><small>รัศมี 150 ม. · 2013–2025</small><b class="tp-num '+cls(s.anom)+'">'+fmt(s.anom)+'</b><span>'+tone(s.anom)+'</span>'+meter(s.anom)+'</div>'+
+  '<div class="tp-grid">'+[['อาคารปกคลุม',s.bld.toFixed(0)+'%'],['สูงเฉลี่ย',s.h.toFixed(1)+' ม.'],['ความเขียว',s.ndvi==null?'–':s.ndvi.toFixed(2)],['ผิวน้ำ',s.water.toFixed(0)+'%']].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'
+ if(b)html+='<div class="tp-bld">'+lucide.createElement(lucide.icons.Building2).outerHTML+'<span>อาคารนี้<small>สูง ~'+(+b.h).toFixed(0)+' ม. · '+$('period').textContent+'</small></span><b class="'+cls(ba)+'">'+fmt(ba)+'</b></div>'
+ tapMark.setLngLat(e.lngLat).addTo(map)
+ popup.setLngLat(e.lngLat).setHTML(html).addTo(map)
 })
 map.on('mousemove','bld',()=>map.getCanvas().style.cursor='pointer')
 map.on('mouseleave','bld',()=>map.getCanvas().style.cursor='')
