@@ -1,0 +1,53 @@
+/* CHILLMAI seasonal page (atlas-2016.html), loaded after pages.css. Claude, Dec 2026 */
+:root{--s-hot:#e8762f;--s-rain:#2f86b3;--s-cool:#5aa89b;--cm-ck:#8a5a9e}
+.hero h1{max-width:900px}
+.stats{grid-template-columns:repeat(3,1fr) 1.35fr;margin-bottom:22px}
+.stat small{display:block;margin-top:2px}
+.stat.s-hot{border-top:4px solid var(--s-hot)}.stat.s-rain{border-top:4px solid var(--s-rain)}.stat.s-cool{border-top:4px solid var(--s-cool)}
+.stat.s-hot b{color:#b4471c}.stat.s-rain b{color:#1f6489}.stat.s-cool b{color:#2f7a6e}
+.pair .s-cool,.pair .s-cool b{color:#2f7a6e}.pair .s-hot,.pair .s-hot b{color:#b4471c}.pair .s-rain,.pair .s-rain b{color:#1f6489}
+.season-atlas{grid-template-columns:minmax(0,1fr) 330px}
+.seg{display:flex;gap:2px;padding:4px;border-radius:999px;background:#f1f6f5;border:1px solid var(--cm-line)}
+.seg button{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:0;border-radius:999px;background:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--cm-ink-soft)}
+.seg button small{font-weight:400;font-size:12px}
+.seg button:hover:not(:disabled){background:#fff}
+.seg button.on{background:#fff;color:var(--cm-teal-deep);box-shadow:0 1px 4px rgba(4,52,62,.15)}
+.seg button:disabled{opacity:.45;cursor:default}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot.hot{background:var(--s-hot)}.dot.rain{background:var(--s-rain)}.dot.cool{background:var(--s-cool)}
+#map{height:540px}
+#lg-note{display:block;margin-top:4px;color:#1f6489}
+#lg-note:empty{display:none}
+.season-side{padding:20px}
+.season-side h2{font-size:19px;color:var(--cm-teal-deep);line-height:1.4}
+.season-side p{margin:8px 0 14px;font-size:14.5px;color:#2a474e}
+.zone{display:grid;grid-template-columns:12px 1fr auto;column-gap:10px;align-items:center;padding:10px 2px;border-top:1px solid var(--cm-line)}
+.zone i{width:12px;height:12px;border-radius:3px}
+.zone span{font-weight:600}
+.zone b{font-size:20px;font-variant-numeric:tabular-nums;color:var(--cm-teal-deep)}
+.zone small{grid-column:2/4;font-size:12.5px}
+.zlabel{font-weight:700;font-size:13px;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 8px #fff;pointer-events:none;white-space:nowrap}
+.charts{margin-top:22px}
+.charts text.sl{font-weight:600;font-size:12px}
+.charts text.cnt{fill:#7c9297;font-size:11px}
+.charts text.few{fill:#1f6489;font-size:11px;font-weight:700}
+.charts text.rain{fill:#2f86b3;font-size:11px}
+.charts text.val{fill:#2a474e;font-size:11px;font-weight:600}
+.chip.ck{color:var(--cm-ck)}
+.chip.air{color:#5b7379}.chip.air:before{border-radius:0;height:3px;width:16px;background:repeating-linear-gradient(90deg,#5b7379 0 5px,transparent 5px 8px)}
+.chip.gap{color:#b4471c}.chip.gap:before{border-radius:3px}
+.chip.rainc{color:#2f86b3}.chip.rainc:before{border-radius:3px;background:#4aa3d8}
+.charts .keys{margin:0 0 4px}
+.effects{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 14px}
+.effects div{padding:10px 12px;border-radius:10px;background:var(--cm-mint)}
+.effects div:nth-child(3),.effects div:nth-child(4){background:#f4f1ea}
+.effects span{display:block;font-size:12.5px;color:var(--cm-ink-soft)}
+.effects b{font-size:22px;color:var(--cm-teal-deep);font-variant-numeric:tabular-nums}
+.effects div small{margin-left:6px}
+.effects-note{grid-column:1/3}
+.maplibregl-ctrl-group{border-radius:10px!important;box-shadow:0 3px 12px rgba(4,52,62,.2)!important}
+@media(max-width:960px){.stats{grid-template-columns:1fr 1fr}.season-atlas{grid-template-columns:1fr}}
+@media(max-width:560px){
+ .mapbar{padding:10px}.seg{width:100%}.seg button{flex:1;justify-content:center;padding:6px 4px;font-size:13px}.seg button small{display:none}
+ #mode{width:100%}#map{height:400px}.stat b{font-size:22px}.pair div b{font-size:17px}.effects b{font-size:18px}
+}

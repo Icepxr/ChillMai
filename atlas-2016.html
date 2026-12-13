@@ -1,53 +1,46 @@
-<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CHILLMAI | แผนที่จุดร้อนซ้ำ</title>
-<link rel="stylesheet" href="assets/leaflet.css">
-<style>
-*{box-sizing:border-box}body{margin:0;color:#192f32;font:16px/1.6 system-ui}header,nav,footer,.flex{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding:16px 3%;background:#123e40;color:white}header a{color:white}h1,h2,p{margin:4px 0 10px}h1{font-size:22px}h2{font-size:20px}button,select{font:inherit;cursor:pointer;border:1px solid #ccd6d5;background:white;padding:6px 12px;border-radius:5px;color:inherit}button:hover,button.on{background:#12675f;color:white}main{display:grid;grid-template-columns:1fr 350px}#map{height:540px;background:#ecefec}nav,aside,section{padding:16px 22px}aside{background:#f6f8f7}#list{max-height:502px;overflow:auto}#list button{width:100%;display:grid;grid-template-columns:32px 1fr auto;text-align:left;align-items:center;margin-top:6px;font-size:15px}small{font-size:13px}#list small{grid-column:2/4}.pin{text-align:center;border-radius:50%;color:white;border:2px solid white;font:bold 13px/25px system-ui;box-shadow:0 1px 5px #3339}.legend{padding:10px 22px}.scale{height:10px;background:linear-gradient(90deg,#fff5cc,#f9c45c,#ef7b34,#ca372e,#701937)}section{max-width:1200px;margin:auto;border-top:1px solid #ddd;padding-block:26px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:30px}a{color:#12675f}#chart{display:flex;gap:3px;align-items:end;height:206px}#chart div{flex:1;text-align:center;font-size:12px}i{display:inline-block;width:38%;vertical-align:bottom}details{margin-top:18px}summary{cursor:pointer;font-weight:bold}footer{margin:24px 0} @media(max-width:800px){main,.cols{display:block}#map{height:420px}#list{max-height:305px}nav,aside,section{padding:14px}h1{font-size:19px}}
-</style>
-<header><b>CHILLMAI　 /　 HEAT ATLAS</b><a href="data/atlas.csv" download>ดาวน์โหลดข้อมูล 14 จุด ↓</a></header>
-<main><div><nav><h1>จุดร้อนซ้ำในเชียงใหม่</h1><select id="year" aria-label="ช่วงเวลา"><option value="-1">มัธยฐาน 2016–2025</option></select></nav><div id="map"></div>
-<div class="legend"><div class="flex"><b>อุณหภูมิพื้นผิว · มี.ค.–พ.ค.</b><label>ความทึบ <input type="range" id="opacity" min="0" max="100" value="85"></label></div><div class="scale"></div><div class="flex"><small>≤24°C</small><small>31</small><small>38</small><small>45</small><small>≥52°C</small></div></div></div>
-<aside><div class="flex" id="filters"><button class="on">ทั้งหมด</button><button>คูเมือง</button><button>มช.</button></div><p><label><input id="poi" type="checkbox"> เฉพาะจุดท่องเที่ยวและจุดสัญจร</label></p><small id="status"></small><div id="list"></div></aside></main>
-<section class="cols"><div><h2>ฤดูร้อนกับฤดูเย็นต่างกันแค่ไหน</h2><b style="color:#117a72">■ มช.</b>　<b style="color:#bc4726">■ คูเมือง</b>　มัธยฐานรายเดือน °C<div id="chart"></div><small>ความสูงแทนค่า 0–50°C · ช่องว่างคือไม่มีภาพผ่านเกณฑ์</small><div id="monthly"></div></div>
-<div><h2>เมษายนเป็นช่วงที่ควรลงสำรวจ</h2><p>คูเมือง 44.5°C เทียบกับ 32.9°C ในมกราคม ต่างกัน 11.6°C ส่วน มช. ต่างกัน 13.2°C พฤษภาคมมีค่าที่สูงกว่าแต่เหลือเพียง 2–3 ภาพตลอดสิบปี มิถุนายนถึงกันยายนไม่มีข้อมูลผ่านเกณฑ์ จึงยังเปรียบเทียบฤดูฝนไม่ได้</p>
-<h2>จุดที่คนอาจสัมผัสความร้อน</h2><p>ในกลุ่มสถานที่ 6 จุด บริเวณวัดเจดีย์หลวงมีค่ากลางสูงสุด 45.3°C และถึง 45°C ใน 6 ปี ควรเริ่มนับคนและเวลารอช่วงกลางวัน เทียบกับประตูท่าแพ 43.8°C และอ่างแก้ว 37.8°C ซึ่งรวมพื้นที่น้ำด้วย</p>
-<p><a href="https://chiangmai.mots.go.th/news/542">ถนนคนเดินท่าแพ–ราชดำเนิน</a> มีการใช้งานวันอาทิตย์ ควรเทียบวันธรรมดากับวันจัดงานช่วงเย็น และแยกช่วง<a href="https://region2.prd.go.th/th/content/category/detail/id/1169/iid/276442">สงกรานต์</a>ออกจากวันปกติ ภาพกลางวันบอกสภาพช่วงเย็นไม่ได้ ตำแหน่งสีเขียวเป็นจุดเสนอสำรวจโดยประมาณ ยังไม่มีจำนวนคนรายจุดเพื่อทดสอบผลจากการท่องเที่ยว</p></div></section>
-<section><h2>ที่มาและขอบเขตการตีความ</h2>
-<p>ประมวลผล <a href="https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature">USGS Landsat Collection 2 Level-2</a> ผ่าน Planetary Computer จำนวน 41 ภาพ ปีละ 2–6 ภาพ มี.ค.–พ.ค. กรองเมฆ เงาเมฆ และระยะใกล้เมฆ 1 กม. ใช้มัธยฐานรายพิกเซลต่อปีแล้วหามัธยฐานข้ามปีเมื่อมีอย่างน้อย 8 ปี พื้นที่โปร่งใสไม่มีค่าหรืออยู่นอกกรอบภาพ</p>
-<p>กริดแสดงผลประมาณ 30 ม. ความละเอียดความร้อนต้นทาง Landsat 7 ประมาณ 60 ม. และ 8/9 ประมาณ 100 ม. แต่ละหมุดใช้มัธยฐาน 5 × 5 ช่องเมื่อมีอย่างน้อย 13 ช่องต่อปี เลือก 4 จุดต่อกรอบจากค่ากลางสูงสุด ห่างกันประมาณ 320 ม. ขึ้นไป กรอบเส้นประเป็นพื้นที่คัดเลือกเบื้องต้น มช. เฉพาะส่วนกลาง คูเมืองเฉพาะด้านใน ไม่ใช่แนวเขตทางการ</p>
-<p>45°C เป็นเกณฑ์เปรียบเทียบที่ทีมเลือกสำหรับพื้นผิวเท่านั้น ความร้อนซ้ำหมายถึงการพบค่าสูงหลายปี การวัดการคายความร้อนตอนกลางคืนและอุณหภูมิอากาศต้องใช้ข้อมูลเพิ่มเติม</p>
-<p>กราฟรายเดือนใช้ Earth Engine กับ Landsat 8/9 ทุกเดือน ปี 2016–2025 ในกรอบนำร่องเดิมที่กว้างกว่าแผนที่จัดอันดับ มัธยฐานจากภาพที่ผ่านเกณฑ์แยกตามพื้นที่ เมฆทั้งภาพต่ำกว่า 50% ค่า ST_QA ≤ 3 K และพื้นที่ใช้ได้ประมาณครึ่งหนึ่งขึ้นไป จึงอาจต่างวันกันและเอนเอียงไปทางวันฟ้าเปิด</p>
-<footer><a href="heat-report.html">กราฟ NDVI และ NDBI 20 ปี</a><a href="index.html">แผนที่หลัก</a><a href="data/landsat-history.json">รายการภาพและขอบเขต</a></footer></section>
-<script src="data/atlas.js"></script><script src="assets/leaflet.js"></script>
-<script>
-const $=id=>document.getElementById(id),yr=$('year')
-for(let i=9;i>=0;i--)yr.add(new Option(2016+i,i))
-const bounds=[[18.7765,98.9365],[18.8155,99.0005]]
-const map=L.map('map',{maxBounds:bounds,maxBoundsViscosity:1,maxZoom:17,zoomSnap:0.1})
-map.setMinZoom(map.getBoundsZoom(bounds))
-L.imageOverlay('assets/maps/landsat-2025-truecolor.jpg',bounds,{attribution:'ภาพฐาน USGS Landsat 9 · 27 เม.ย. 2025'}).addTo(map)
-const heat=L.imageOverlay('assets/maps/atlas.png',bounds,{opacity:.85}).addTo(map)
-const areas=[[[18.797,98.946],[18.806,98.956]],[[18.781,98.9801],[18.7964,98.9944]]]
-areas.forEach(b=>L.rectangle(b,{color:'#253333',weight:2,dashArray:'6 5',fill:false}).addTo(map))
-let zone=-1,marks=L.layerGroup().addTo(map)
-function fit(){map.fitBounds(zone<0?[[18.78,98.944],[18.808,98.995]]:areas[zone],{padding:[15,15]})}
-map.on('resize',()=>{map.setMinZoom(map.getBoundsZoom(bounds));fit()})
-function draw(){
- const j=+yr.value,val=p=>p[j<0?4:7+j]
- heat.setUrl('assets/maps/'+(j<0?'atlas':'lst-'+(2016+j))+'.png')
- marks.clearLayers();$('list').replaceChildren()
- $('status').textContent='เรียงตามอุณหภูมิ · จำนวนปี ≥45°C จากสิบปี'
- sites.map((p,i)=>({p,i})).filter(({p,i})=>(zone<0||zone===p[1])&&(!$('poi').checked||i>=8)).sort((a,b)=>val(b.p)-val(a.p)).forEach(({p,i})=>{
- let num=i+1,txt=val(p)==null?'ไม่มีข้อมูล':val(p).toFixed(1)+'°C',desc=p[5]+' / '+p[6]+' ปี ≥45°C'
- let m=L.marker([p[2],p[3]],{icon:L.divIcon({className:'',html:'<div class="pin" style="background:'+(i>=8?'#056757':'#30213c')+'">'+num+'</div>',iconSize:[29,29]})}).addTo(marks).bindPopup('<b>'+p[0]+' · '+txt+'</b><br>'+desc+'<br>'+p[2]+', '+p[3]+'<br><a target="_blank" href="https://www.google.com/maps?q='+p[2]+','+p[3]+'">เปิดพิกัด</a>')
- let b=document.createElement('button');b.innerHTML='<b>'+num+'</b>'+p[0]+'<b>'+txt+'</b><small>'+desc+'</small>';b.onclick=()=>{map.setView(m.getLatLng(),16,{animate:false});m.openPopup()};$('list').append(b)
- })
-}
-$('filters').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{zone=[-1,1,0][i];document.querySelector('.on').classList.remove('on');b.classList.add('on');draw();fit()})
-yr.onchange=draw;$('poi').onchange=draw;$('opacity').oninput=e=>heat.setOpacity(e.target.value/100);fit();draw()
-const months='ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.'.split(' ')
-let table='<details><summary>ค่ารายเดือนและจำนวนภาพ</summary>เดือน · มช. / คูเมือง °C (ภาพ)<br>'
-;[[28.3,32.9,13,12],[32.9,36.3,17,13],[37.5,41.5,17,14],[41.5,44.5,15,14],[43.6,47.5,3,2],[],[],[],[],[35.3,39.9,2,2],[32.9,36.9,7,5],[31.3,35.1,11,15]].forEach(([a,b,c,d],i)=>{
-let s=months[i]+' '+(a?a+' ('+c+') / '+b+' ('+d+')':'ไม่มีภาพ')
-table+=s+'<br>';$('chart').innerHTML+='<div title="'+s+'"><i style="background:#117a72;height:'+3.6*(a||0)+'px"></i><i style="background:#bc4726;height:'+3.6*(b||0)+'px"></i><br>'+months[i]+'</div>'
-});$('monthly').innerHTML=table+'</details>'
-</script></html>
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CHILLMAI | ความร้อนรายฤดู</title>
+<link rel="stylesheet" href="assets/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="assets/pages.css"><link rel="stylesheet" href="assets/season.css"><link rel="icon" href="assets/pin.png">
+<header class="site"><a href="index.html" aria-label="CHILLMAI หน้าแผนที่หลัก"><img class="brand" src="assets/chillmai.png" alt="CHILLMAI"></a><span>ความร้อนรายฤดู</span><nav aria-label="หน้าในเว็บไซต์"><a href="index.html">แผนที่หลัก</a><a href="atlas-2016.html" aria-current="page">รายฤดู</a><a href="heat-report.html">NDVI / NDBI</a><a class="cta" href="data/season-scenes.csv" download>CSV 182 ภาพ</a></nav></header>
+<main class="wrap">
+<div class="hero"><span class="kicker">Landsat 8 / 9 · ทุกเดือน 2013–2025 · 182 ภาพ</span>
+<h1>หน้าร้อนพื้นผิวเมืองร้อนกว่าหน้าหนาว <strong id="h-swing"></strong><br>แต่ช่วงหลังฝน ย่านร้อนกับย่านร่มรื่นต่างกันมากที่สุด</h1>
+<p class="lead">ฤดูกาลทำให้ทั้งเมืองร้อนขึ้นหรือเย็นลงพร้อมกัน ส่วนย่านที่ร้อนกว่าเพื่อนยังเป็นย่านเดิมทุกฤดู สิ่งที่เปลี่ยนตามฤดูคือ "ระยะห่าง" ระหว่างย่านอาคารหนาแน่นกับย่านที่มีต้นไม้</p></div>
+
+<section class="stats" id="stats"></section>
+
+<div class="atlas season-atlas">
+<div class="card mapcard">
+ <div class="mapbar"><div class="seg" id="seasons" role="tablist" aria-label="ฤดู"><button role="tab" data-s="hot" class="on"><i class="dot hot"></i>ร้อน <small>มี.ค.–พ.ค.</small></button><button role="tab" data-s="rain"><i class="dot rain"></i>ฝน <small>มิ.ย.–ต.ค.</small></button><button role="tab" data-s="cool"><i class="dot cool"></i>หนาว <small>พ.ย.–ก.พ.</small></button></div>
+ <select id="mode" aria-label="ชั้นข้อมูล"><option value="lst">อุณหภูมิพื้นผิว °C</option><option value="anom">ร้อนกว่าค่ากลางเมือง</option><option value="swing">หน้าร้อนร้อนขึ้นจากหน้าหนาว</option></select></div>
+ <div id="map"></div>
+ <div class="legend"><div class="row"><b id="lg-title"></b><label>ความทึบ <input type="range" id="opacity" min="0" max="100" value="85"></label></div><div class="scale" id="lg-scale"></div><div class="row" id="lg-ticks"></div><small id="lg-note"></small></div>
+</div>
+<aside class="card side season-side"><h2 id="side-title"></h2><p id="side-text"></p><div id="zones"></div><small>มัธยฐานของพิกเซลในแต่ละกรอบ · กรอบเส้นประบนแผนที่</small></aside>
+</div>
+
+<section class="charts">
+<article class="card"><h2>อุณหภูมิพื้นผิวรายเดือน</h2><p class="sub">มัธยฐานของภาพในแต่ละเดือน แถบสีอ่อนคือช่วงที่พื้นที่ส่วนใหญ่ของเมืองอยู่ (10–90%) เส้นประคืออุณหภูมิอากาศตอนดาวเทียมผ่าน</p><div class="keys"><span class="chip old">คูเมือง</span><span class="chip ck">ช้างคลาน</span><span class="chip cmu">มช.</span><span class="chip air">อากาศ (ERA5)</span></div><div id="c-temp"></div></article>
+<article class="card"><h2>ย่านร้อนกับย่านร่มรื่นห่างกันแค่ไหนในแต่ละเดือน</h2><p class="sub">ความต่างระหว่างพื้นผิวที่ร้อนที่สุด 10% กับเย็นที่สุด 10% ของเมืองในวันเดียวกัน แท่งสีฟ้าคือฝนสะสม 7 วันก่อนภาพ</p><div class="keys"><span class="chip gap">ความต่างร้อน–เย็น</span><span class="chip rainc">ฝน 7 วัน (CHIRPS)</span></div><div id="c-gap"></div></article>
+</section>
+
+<section class="cols">
+<div class="card block"><h2>ฤดูมีผลต่อความร้อนอย่างไร</h2>
+<h3>ทั้งเมืองขึ้นลงพร้อมกัน</h3><p id="f1"></p>
+<h3>ฝนทำให้ช่องว่างกว้างขึ้น</h3><p id="f2"></p>
+<h3>ฝุ่นควันทำให้ช่องว่างแคบลง</h3><p id="f3"></p>
+<h3>ลำดับย่านแทบไม่เปลี่ยน</h3><p id="f4"></p></div>
+<div class="card block"><h2>ใช้ผลนี้อย่างไร</h2>
+<div class="effects" id="effects"></div>
+<p><b>ลงสำรวจ:</b> เมษายนร้อนที่สุดและมีภาพดาวเทียมมากพอ (23 ภาพ) ใช้เทียบกับข้อมูลภาคสนามได้ดีที่สุด ส่วนตุลาคมหลังฝนหยุดเป็นช่วงที่เห็นผลของต้นไม้ชัดที่สุด</p>
+<p><b>ออกแบบร่มเงา:</b> ย่านที่ร้อนกว่าเมืองในทุกฤดูคือเป้าหมายระยะยาว เพราะความร้อนไม่ได้หายไปเมื่อเปลี่ยนฤดู ดูรายสถานที่ได้ที่<a href="index.html">แผนที่หลัก</a></p>
+<p><b>ระวังการเทียบข้ามฤดู:</b> ฤดูฝนมีภาพเพียง 19 ภาพ และส่วนใหญ่เป็นต้นหรือปลายฤดู ตัวเลขฤดูฝนจึงไม่แน่นอนเท่าฤดูอื่น</p></div>
+</section>
+
+<section class="card block"><h2>ที่มาและข้อจำกัด</h2>
+<p>ใช้ <a href="https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature">USGS Landsat Collection 2 Level-2</a> ดาวเทียม Landsat 8 และ 9 แนวโคจร 131/047 ทุกเดือน 2013–2025 ผ่าน Google Earth Engine (โครงการไม่แสวงกำไร ไม่มีค่าใช้จ่าย) แปลงค่า ST_B10 × 0.00341802 + 149 − 273.15 ตัดเมฆ เงาเมฆ และพิกเซลที่ห่างเมฆไม่ถึง 1 กม. ใช้เฉพาะภาพที่เห็นพื้นดินอย่างน้อย 30% ของกรอบ ได้ 182 จาก 249 ภาพ กรอบเดียวกับแผนที่หลัก (คูเมือง มช. นิมมาน ถึงช้างคลาน)</p>
+<p>แบ่งฤดูตามเดือน: ร้อน มี.ค.–พ.ค. · ฝน มิ.ย.–ต.ค. · หนาว พ.ย.–ก.พ. (ใกล้เคียงการแบ่งของกรมอุตุนิยมวิทยาแต่ปัดเป็นเดือนเต็ม) แผนที่ "ร้อนกว่าค่ากลางเมือง" ลบแต่ละภาพด้วยค่ามัธยฐานของทั้งกรอบในวันนั้นก่อนหามัธยฐาน แบบเดียวกับแผนที่หลัก ปัจจัยอากาศ: อุณหภูมิอากาศและจุดน้ำค้างจาก ERA5-Land (ความละเอียด 9 กม.) เวลา 11:00 น. ฝนสะสมจาก CHIRPS (5 กม.) ฝุ่นควันจาก MODIS MAIAC AOD</p>
+<p><b>ข้อจำกัดสำคัญ:</b> ฤดูฝนมีเมฆเกือบทุกวันที่ดาวเทียมผ่าน มิ.ย.–ก.ย. รวม 13 ปีเหลือภาพใช้ได้เพียง 8 ภาพ ภาพที่ผ่านเกณฑ์จึงเป็นวันฟ้าเปิดซึ่งร้อนกว่าวันฝนทั่วไป ค่าเฉลี่ยฤดูฝนน่าจะสูงกว่าความจริง เดือนที่มีภาพไม่ถึง 3 ภาพแสดงเป็นจุดกลวงในกราฟ ภาพดาวเทียมผ่านราว 10:40 น. จึงไม่บอกความร้อนช่วงบ่ายหรือกลางคืน และเป็นอุณหภูมิพื้นผิว ไม่ใช่อุณหภูมิอากาศที่คนรู้สึก ความละเอียดความร้อนต้นทางราว 100 ม.</p>
+<div class="links"><a class="btn" href="index.html">แผนที่หลัก 3 มิติ</a><a class="btn" href="heat-report.html">กราฟ NDVI และ NDBI 20 ปี</a><a class="btn" href="data/season-scenes.csv" download>ข้อมูลรายภาพ (CSV)</a></div></section>
+<footer class="page-foot">CHILLMAI · Landsat imagery courtesy of the U.S. Geological Survey · ERA5-Land (Copernicus) · CHIRPS (UCSB CHC) · MODIS MAIAC (NASA) · Map © OpenStreetMap contributors</footer></main>
+<script src="data/season.js"></script><script src="data/streets.js"></script><script src="assets/maplibre-gl.js"></script><script src="assets/season.js"></script></html>

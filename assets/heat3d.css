@@ -1,0 +1,32 @@
+/* CHILLMAI 3D main map (MapLibre) + weather-adjusted heat (Claude, Dec 2026) */
+.legend div{background:linear-gradient(90deg,#006776,#00a99d,#f6f1e2,#e8762f,#a61e2d)}
+.struct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.struct div{background:var(--cm-mint,#e8f7f4);border-radius:10px;padding:8px 10px}
+.struct small{display:block;font-size:11px;color:var(--cm-ink-soft,#4a656c)}
+.struct b{font-size:16px;font-variant-numeric:tabular-nums}
+.why{margin:4px 0 0;font-size:14px;color:var(--cm-ink,#0d3640)}
+@media(max-width:900px){.struct{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#map{position:absolute;inset:0;height:auto}
+#b3d{gap:5px;font-weight:600;color:var(--cm-teal,#006776)}
+#b3d.on{background:var(--cm-teal,#006776);color:#fff}
+#panel .hint{display:block;margin-top:8px;max-width:210px;font-size:11px}
+#panel input[type=range]{width:100%}
+.pin3d{padding:0;border:0;background:none;cursor:pointer;display:block}
+.pin3d .pin{width:100%;height:100%}
+.pin3d:hover{background:none}
+.label{pointer-events:none;white-space:nowrap}
+.maplibregl-ctrl-group{border-radius:10px!important;box-shadow:var(--cm-shadow,0 3px 15px #003e4930)!important}
+.maplibregl-ctrl-top-right{top:8px;right:8px}
+.maplibregl-ctrl-bottom-right{bottom:96px}
+.maplibregl-ctrl-scale{border-color:var(--cm-teal-deep,#044753);color:var(--cm-ink,#0d3640);background:#fffd}
+.tap .maplibregl-popup-content{border-radius:12px;box-shadow:var(--cm-shadow,0 3px 15px #003e4930);padding:12px 14px;font:inherit;font-size:13px;color:var(--cm-ink,#0d3640)}
+.tap small{display:block;color:var(--cm-ink-soft,#4a656c)}
+.tap hr{margin:8px 0}
+.tap-big{font-size:26px;font-weight:700;line-height:1.1;margin-top:2px}.tap-big.hot{color:var(--cm-sun-deep,#b4471c)}.tap-big.cool{color:var(--cm-teal,#006776)}
+.tap-row{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid var(--cm-line,#e1ebea)}.tap-row:last-child{border:0}
+@media(max-width:900px){.maplibregl-ctrl-top-right{top:4px;right:4px}.maplibregl-ctrl-bottom-right{bottom:84px}.maplibregl-ctrl-attrib{font-size:9px}.tap .maplibregl-popup-content{padding:8px 10px;font-size:12px}.tap-big{font-size:20px}#b3d{padding:6px 8px}}
+.maplibregl-popup{z-index:10}
+@media(max-width:900px){.maplibregl-ctrl-scale{display:none}}
+#period{display:inline-block}
+#period.tick{animation:cm-year .6s ease}
+@keyframes cm-year{from{opacity:.25;transform:translateY(6px)}to{opacity:1;transform:none}}
