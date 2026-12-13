@@ -27,7 +27,19 @@ for(let k of [0,1,2]){
 let period=0,category=-1,selected=null,timer,visible=[],pair=[0,1]
 const escapeName=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const name=p=>escapeName(p[0]),value=p=>p[7+period],fmt=x=>x==null?'ไม่มีข้อมูล':x.toFixed(1)+'°C'
-const xy=p=>[p[2],p[3]],icon=p=>p[1]?'landmark':'school'
+const xy=p=>[p[2],p[3]]
+const types={
+ School:['โรงเรียน','#006776'],Landmark:['วัด','#97420b'],
+ Store:['ตลาด','#a12458'],Images:['พิพิธภัณฑ์ / ศิลปะ','#514095'],MapPin:['จุดอื่น ๆ','#21527b']
+}
+const symbols=Object.fromEntries(Object.keys(types).map(k=>[k,lucide.createElement(lucide.icons[k]).outerHTML]))
+function icon(p){
+ if(!p[1])return 'School'
+ if(/พิพิธภัณฑ์|หอนิทรรศการ|หอศิลป์|gallery|museum|photography/i.test(p[0]))return 'Images'
+ if(/^วัด/.test(p[0]))return 'Landmark'
+ if(/ตลาด|ถนนคนเดิน|^กาด|market|bazaar/i.test(p[0]))return 'Store'
+ return 'MapPin'
+}
 const nav=[...document.querySelectorAll('nav button')],cats=[...$('cats').children]
 function show(id){
  for(const el of document.querySelectorAll('article'))el.hidden=el.id!==id
@@ -39,10 +51,11 @@ function show(id){
 }
 nav.forEach((b,i)=>b.onclick=()=>show(['browse','compare','method'][i]))
 function marker(p,group,active=false){
- const z=map.getZoom(),size=active?36:z>=15?28:20
- const html='<div class="pin '+(p[1]?'tour':'')+'">'+(active||z>=15?(p[1]?'ท':'ร'):'')+'</div>'
- const m=L.marker(xy(p),{title:p[0],icon:L.divIcon({className:'',html,iconSize:[size,size]}),zIndexOffset:active?2000:0}).addTo(group)
- m.bindTooltip(name(p)+' · '+fmt(value(p))).on('click',()=>detail(p))
+ const z=map.getZoom(),size=active?40:z>=15?32:26
+ const k=icon(p)
+ const html='<div class="pin" style="background:'+types[k][1]+'">'+symbols[k]+'</div>'
+ const m=L.marker(xy(p),{title:p[0]+" · "+types[k][0],alt:p[0]+" · "+types[k][0],icon:L.divIcon({className:'',html,iconSize:[size,size]}),zIndexOffset:active?2000:0}).addTo(group)
+ m.bindTooltip(types[k][0]+' · '+name(p)+' · '+fmt(value(p))).on('click',()=>detail(p))
 }
 function plot(){
  markers.clearLayers()
@@ -53,7 +66,7 @@ function plot(){
   if(map.getZoom()<16&&used.some(q=>pt.distanceTo(q)<(map.getZoom()<15?31:35)))continue
   used.push(pt);marker(p,markers)
  }
- $('key').innerHTML='<span style="color:#006776">● โรงเรียน</span>　<span style="color:#aa461b">● ท่องเที่ยว</span>　'+(used.length<visible.length?'ซูมเพื่อดูหมุดที่ซ้อนกัน':'')
+ $('key').innerHTML=Object.keys(types).filter(k=>visible.some(p=>icon(p)===k)).map(k=>'<span style="color:'+types[k][1]+'">'+symbols[k]+types[k][0]+'</span>').join('')
 }
 map.on('zoomend',plot)
 function draw(){
@@ -64,7 +77,7 @@ function draw(){
  $('count').textContent=visible.length+' สถานที่'
  $('summary').textContent=$('area').selectedOptions[0].text+' · รัศมี 150 ม.'
  $('metrics').innerHTML=summary(visible)
- $('list').innerHTML=visible.map(p=>'<button><i data-lucide="'+icon(p)+'"></i><span>'+name(p)+'<small>≥45°C · '+p[5]+' จาก '+p[6]+' ปี</small></span><b style="color:'+(value(p)>=45?'#b63527':'#195965')+'">'+fmt(value(p))+'</b></button>').join('')||'ไม่พบสถานที่ในกรอบที่เลือก'
+ $('list').innerHTML=visible.map(p=>'<button><i class="type-symbol" style="background:'+types[icon(p)][1]+'">'+symbols[icon(p)]+'</i><span>'+name(p)+'<small>≥45°C · '+p[5]+' จาก '+p[6]+' ปี</small></span><b style="color:'+(value(p)>=45?'#b63527':'#195965')+'">'+fmt(value(p))+'</b></button>').join('')||'ไม่พบสถานที่ในกรอบที่เลือก'
  Array.from($('list').children).forEach((b,i)=>b.onclick=()=>detail(visible[i]))
  lucide.createIcons();plot()
 }

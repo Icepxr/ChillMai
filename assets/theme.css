@@ -1,4 +1,9 @@
 body{color:#103e45}
+.pin svg,.type-symbol svg{width:66%;height:66%;stroke-width:2.3}
+.type-symbol{display:grid;place-items:center;color:white;width:30px;height:30px;flex:none;border-radius:50%}
+aside #key{display:flex;flex-wrap:wrap;gap:5px 12px}
+#key span{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+#key svg{width:15px;height:15px}
 header{border:0;box-shadow:0 2px 10px #16444220}
 .heading{background:#f3faf8;padding:15px 20px}
 .heading img{width:46px;height:46px;border-radius:50%}
