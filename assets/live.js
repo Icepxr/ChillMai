@@ -1,4 +1,4 @@
-// CHILLMAI real-time mode of the main map (4th mode button "เรียลไทม์"). Claude, Dec 2026.
+// CHILLMAI real-time mode of the main map (first mode button "เรียลไทม์", or index.html#live). Claude, Dec 2026.
 // Uses the main map from explore.js (map, ground fader, grid, popup, tapMark ...). Exposes window.LIVE.
 // Live sources (free, no key, fetched by the visitor's browser):
 //  - Open-Meteo forecast API, 9 points around the study area, hourly for today (air temp, feels-like, humidity,
@@ -144,6 +144,7 @@ function addLayers(){
 function onReady(){addLayers();if(pending){pending=false;L.enter()}else if(location.hash==='#live'||/[?&](live|ws)=/.test(location.search))document.querySelector('.modes .lv-mode')?.click()}
 // the map can finish loading before this script has run (small inline style): then start right away
 ready?setTimeout(onReady):document.addEventListener('cm:ready',onReady,{once:true})
+addEventListener('hashchange',()=>{if(location.hash==='#live'&&!L.on)document.querySelector('.modes .lv-mode')?.click()})
 
 // ---------- state + drawing ----------
 let hour=nowHour(),follow=true,playing=0,dragging=false,lastGround=0,lastBld=0,pendT=0,cur=null
@@ -156,7 +157,7 @@ function draw(force){
  if(ready&&cur){
   const t=performance.now()
   if(force||!busy()||t-lastGround>110){lastGround=t;paintGround(cur)}
-  if(force||!busy()||t-lastBld>450){lastBld=t;paintBuildings(cur);if(!busy())plot()}
+  if(force||!busy()||t-lastBld>1200){lastBld=t;paintBuildings(cur);if(!busy())plot()} // each building recolour re-reads every tile: rarely while playing
   clearTimeout(pendT);if(busy())pendT=setTimeout(()=>{paintGround(cur);paintBuildings(cur);card(cur);plot()},300)
   wind.target(cur);cloudShow();shadow(light(hour))
  }
@@ -172,7 +173,7 @@ function paintGround(c){
 let bldKey=''
 function paintBuildings(c){
  if(!c||c.ts==null)return
- const k=+kOf(c.sw).toFixed(2),m=+c.ts.toFixed(1),key=k+'/'+m
+ const q=busy()?2:10,k=Math.round(kOf(c.sw)*q*2)/(q*2),m=Math.round(c.ts*q)/q,key=k+'/'+m // coarser steps while playing or dragging
  if(key===bldKey)return // re-colouring all buildings is the costly step: skip when nothing visible changed
  bldKey=key
  map.setPaintProperty('bld','fill-extrusion-color',['interpolate',['linear'],['+',m,['*',k,['/',['coalesce',['get','a0'],0],10]]],...ABS])

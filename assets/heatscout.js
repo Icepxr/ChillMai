@@ -63,8 +63,8 @@ function render(){
  // devices: last position and reading of each one; click to fly there
  const dev=document.getElementById('hsdev')
  if(dev){const list=Object.entries(tracks).map(([d,t])=>[d,t.reduce((a,b)=>String(b.time)>=String(a.time)?b:a),t.length])
-  dev.innerHTML=list.length?list.map(([d,p,n],i)=>'<button data-i="'+i+'"><i class="hb" style="background:'+(p.at&&now-p.at<15000?'#00a99d':'#8aa0a6')+'"></i><span>'+d.replace(/[<>&]/g,'')+(p.demo?' (จำลอง)':'')+
-   '<small>ล่าสุด '+fmtT(p.time)+' · '+n+' จุด · '+p.lat.toFixed(5)+', '+p.lon.toFixed(5)+'</small></span><b>'+fmtC(p.surface_c??p.air_c)+'</b></button>').join(''):'<small>ยังไม่มีเครื่องเชื่อมต่อ</small>'
+  dev.innerHTML=list.length?list.map(([d,p,n],i)=>'<button data-i="'+i+'"><i class="hb" style="background:'+(p.at&&now-p.at<15000?'#00a99d':'#8aa0a6')+'"></i><span>'+esc(d)+(p.demo?' (จำลอง)':'')+
+   '<small>ล่าสุด '+esc(fmtT(p.time))+' · '+n+' จุด · '+p.lat.toFixed(5)+', '+p.lon.toFixed(5)+'</small></span><b>'+fmtC(p.surface_c??p.air_c)+'</b></button>').join(''):'<small>ยังไม่มีเครื่องเชื่อมต่อ</small>'
   dev.querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=list[+b.dataset.i][1];camera({center:[p.lon,p.lat],zoom:16.5,pitch:is3d?55:0})})}
 }
 function add(rows,{live=false}={}){
@@ -79,6 +79,7 @@ function add(rows,{live=false}={}){
 function clear(){pts.length=0;seen.clear();dropped=0;popup?.remove();render()}
 // times in Chiang Mai local time (UTC+7) when the reading carries a zone, as written otherwise
 const fmtT=t=>{if(!t)return '–';const s=String(t);if(!/[zZ]|[+-]\d\d:?\d\d$/.test(s))return s.replace('T',' ').slice(0,16);const d=new Date(s);return isNaN(d)?s:new Date(d.getTime()+7*36e5).toISOString().slice(0,16).replace('T',' ')}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';') // readings can come from any URL in ?ground= / ?live=
 const fmtC=v=>v==null?'–':v.toFixed(1)+'°C',fmtD=v=>v==null?'–':(v>0.05?'+':v<-0.05?'−':'')+Math.abs(v).toFixed(1)+'°C'
 function setup(){
  map.addSource('hs',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
@@ -86,14 +87,14 @@ function setup(){
  map.addLayer({id:'hs-line',type:'line',source:'hs-line',paint:{'line-color':'#0d3640','line-width':2,'line-opacity':.55,'line-dasharray':[1.5,1.5]}})
  map.addLayer({id:'hs-pt',type:'circle',source:'hs',paint:{
   'circle-radius':['interpolate',['linear'],['zoom'],12,['case',['==',['get','fresh'],1],6,3.5],16,['case',['==',['get','fresh'],1],11,8]],
-  // on live.html (absolute °C scale) colour by the reading itself; elsewhere by the difference from the round's median
+  // in real-time mode (absolute °C scale) colour by the reading itself; elsewhere by the difference from the round's median
   'circle-color':typeof ABS!=='undefined'?['case',['==',['typeof',['get','v']],'number'],['interpolate',['linear'],['get','v'],...ABS],'#bcc2c9']:['case',['==',['typeof',['get','g']],'number'],['interpolate',['linear'],['get','g'],...STOPS],'#bcc2c9'],
   'circle-stroke-color':['case',['==',['get','last'],1],'#0d3640','#fff'],'circle-stroke-width':['case',['==',['get','fresh'],1],3,['==',['get','last'],1],2.6,1.6],'circle-pitch-alignment':'viewport','circle-pitch-scale':'viewport'}})
  map.on('click','hs-pt',e=>{
   const p=pts[e.features[0].properties.i];if(!p)return
   popup?.remove()
   popup=new maplibregl.Popup({className:'tap',offset:12,maxWidth:'none',focusAfterOpen:false}).setLngLat([p.lon,p.lat]).setHTML(
-   '<div class="tp-head"><small>HeatScout · '+(p.device.replace(/[<>&]/g,''))+(p.time?' · '+fmtT(p.time):'')+'</small>'+
+   '<div class="tp-head"><small>HeatScout · '+esc(p.device)+(p.time?' · '+esc(fmtT(p.time)):'')+'</small>'+
    '<b class="tp-num '+(p.g>0?'hot':'cool')+'">'+fmtD(p.g)+'</b><span>ภาคสนาม เทียบค่ากลางของรอบวัด'+(p.demo?' · ข้อมูลจำลอง':'')+'</span></div>'+
    '<div class="tp-grid"><div><small>อากาศ</small><b>'+fmtC(p.air_c)+'</b></div><div><small>ความชื้น</small><b>'+(p.rh==null?'–':p.rh.toFixed(0)+'%')+'</b></div>'+
    '<div><small>พื้นผิว</small><b>'+fmtC(p.surface_c)+'</b></div><div><small>ดาวเทียม ณ จุดนี้</small><b>'+fmtD(p.s)+'</b></div></div>').addTo(map)
@@ -116,7 +117,7 @@ function socket(url){
 // demo: a walk through the old city with simulated readings, clearly marked as not real
 function demo({stream=true}={}){
  const path=[[18.7905,98.9790],[18.7905,98.9935],[18.7835,98.9935],[18.7835,98.9790],[18.7880,98.9790],[18.7880,98.9880],[18.7868,98.9935]]
- const rows=[],t0=Date.UTC(2026,3,10,4,0)
+ const rows=[],t0=Date.now()-60*30000
  for(let k=0;k<path.length-1;k++)for(let s=0;s<10;s++){const f=s/10,lat=path[k][0]+(path[k+1][0]-path[k][0])*f,lon=path[k][1]+(path[k+1][1]-path[k][1])*f,a=sat(lat,lon)??0,n=rows.length
   rows.push({id:'demo'+n,device:'demo',demo:true,time:new Date(t0+n*30000).toISOString(),lat,lon,surface_c:+(41+a*0.9+Math.sin(n*1.7)*0.9).toFixed(1),air_c:+(34.5+a*0.2+Math.sin(n*.9)*0.3).toFixed(1),rh:+(38-a+Math.cos(n)*2).toFixed(0)})}
  window.showScout&&showScout()

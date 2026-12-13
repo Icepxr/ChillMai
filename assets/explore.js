@@ -1,7 +1,7 @@
 // CHILLMAI main map: 3D, weather-adjusted heat (MapLibre GL). Rewritten from Leaflet by Claude, Dec 2026.
 // Ground: assets/maps/adj10-<period>.png (30 m anomaly, smooth-resampled to 10 m). Buildings: data/heat3d/tiles (Google Open Buildings v3,
 // height = median of Open Buildings 2.5D 2020-2023). Terrain: data/heat3d/terrain (Copernicus GLO-30, terrain-RGB). Per-year weather card: assets/weather.js.
-// Live wind, clouds, today's heat and HeatScout field data are on live.html (assets/live.js, assets/heatscout.js).
+// Live wind, clouds, today's heat and HeatScout field data are the real-time mode, first mode button (assets/live.js, assets/heatscout.js).
 const $=id=>document.getElementById(id)
 const B={w:98.9365,s:18.749603448275863,e:99.02470168067227,n:18.8155}
 const CORNERS=[[B.w,B.n],[B.e,B.n],[B.e,B.s],[B.w,B.s]]
@@ -29,10 +29,15 @@ map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right')
 const bmix=(a,b,t)=>{const va=['coalesce',['get','a'+a],['get','a'+b]],vb=['coalesce',['get','a'+b],['get','a'+a]]
  return ['case',['any',['has','a'+a],['has','a'+b]],['interpolate',['linear'],['/',t<=0?va:t>=1?vb:['+',['*',va,1-t],['*',vb,t]],10],...STOPS],'#bcc2c9']}
 const bcolor=(j,m=mode)=>m?'#ece7dc':bmix(j,j,1)
+// building opacity: fully opaque from zoom 14 lets MapLibre draw buildings in one pass instead of two
+const BOP=f=>['interpolate',['linear'],['zoom'],11,.75*f,14,f]
 const FADE=900,ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2
 const groundUrl=(m,j)=>m?'assets/maps/index'+m+'-'+j+'.png':'assets/maps/adj10-'+j+'.png'
 // preload every year's ground image so the fade starts without waiting for the network
-for(let j=0;j<11;j++)Object.assign(new Image(),{src:groundUrl(0,j)})
+const preloaded=new Set()
+function preload(m,years){for(const j of years){const u=groundUrl(m,j);if(!preloaded.has(u)){preloaded.add(u);Object.assign(new Image(),{src:u})}}}
+const ALL=[0,1,2,3,4,5,6,7,8,9,10]
+preload(0,ALL)
 let base=.82,bldTok=0,shownYear=0,shownMode=0,ground=null
 // Each image layer comes as a pair: the next image loads into the hidden one, then fades in on top.
 // Used for every change of ground data (year, heat / NDVI / NDBI).
@@ -71,19 +76,19 @@ map.on('load',()=>{
  map.addLayer({id:'focus-fill',type:'fill',source:'focus',paint:{'fill-color':'#153747','fill-opacity':.08}})
  map.addLayer({id:'focus-line',type:'line',source:'focus',paint:{'line-color':'#153747','line-width':2}})
  map.addLayer({id:'bld',type:'fill-extrusion',source:'bld','source-layer':'b',minzoom:11,
-  paint:{'fill-extrusion-color':bcolor(0),'fill-extrusion-height':['*',['get','h'],exaggerate],'fill-extrusion-opacity':['interpolate',['linear'],['zoom'],11,.75,14,.93],'fill-extrusion-vertical-gradient':true}})
+  paint:{'fill-extrusion-color':bcolor(0),'fill-extrusion-height':['*',['get','h'],exaggerate],'fill-extrusion-opacity':BOP(1),'fill-extrusion-vertical-gradient':true}})
  ground=fader('g1','g2','outline',()=>base)
  ready=true;change(period);set3d(is3d,false);plot();window.onMapReady&&onMapReady();document.dispatchEvent(new Event('cm:ready'))
- if(innerWidth<900)document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
+ document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show') // the (i) button opens the credits; open they cover the footer
 })
-// Adaptive quality: if the map draws slowly while it moves (median frame > 28 ms over ~90 frames), drop to 1x resolution
+// Adaptive quality: if the map draws slowly while it moves or fades (median frame > 28 ms over ~90 frames), drop to 1x resolution
 // and turn off the glass blur. Checked once per visit; most of the cost on slow laptops is GPU fill, not script.
 ;(()=>{let dts=[],last=0,done=false
  const tick=()=>{if(done)return;const t=performance.now();if(last&&t-last<250)dts.push(t-last);last=t
   if(dts.length>=90){done=true;dts.sort((a,b)=>a-b);const med=dts[dts.length>>1]
    if(med>28){map.setPixelRatio(1);document.body.classList.add('lite');console.info('CHILLMAI: lighter drawing mode (median frame '+med.toFixed(0)+' ms)')}
-   map.off('move',tick)}}
- map.on('move',tick);map.on('moveend',()=>{last=0})})()
+   map.off('render',tick)}}
+ map.on('render',tick);map.on('idle',()=>{last=0})})()
 map.on('error',e=>{const m=e&&e.error&&e.error.message||'';if(!/abort/i.test(m))console.warn('map',m)})
 
 // labels for well-known areas
@@ -202,23 +207,21 @@ function compare(){
  if(cam)camera({...cam,pitch:is3d?45:0})
  for(const p of [a,b])focusPins.push(marker(p,true))
 }
-// building colours blend in a few steps (8 on desktop, 4 on phones) so the change reads as a fade
-function tween(fn){
- const tok=++bldTok
- if(reduce){map.setPaintProperty('bld','fill-extrusion-color',fn(1));return}
- const steps=innerWidth<900?3:5,t0=performance.now();let last=-1
- const tick=()=>{if(tok!==bldTok)return
-  const x=Math.min(1,(performance.now()-t0)/FADE),q=Math.round(ease(x)*steps)/steps
-  if(q!==last){last=q;map.setPaintProperty('bld','fill-extrusion-color',fn(q))}
-  if(x<1)requestAnimationFrame(tick)}
- tick()
+// Building colours change in ONE step, timed with the ground crossfade. Every change of a data-driven colour makes
+// MapLibre re-read all building tiles (~95k buildings), so the old 5-step blend cost 5 full reloads per switch.
+// On a mode switch the buildings dip in opacity while the new colours load, which reads as a fade.
+let dipT=0
+function recolor(expr,dip){
+ ++bldTok;map.setPaintProperty('bld','fill-extrusion-color',expr)
+ if(!dip||reduce)return
+ clearTimeout(dipT);map.setPaintProperty('bld','fill-extrusion-opacity-transition',{duration:220,delay:0})
+ map.setPaintProperty('bld','fill-extrusion-opacity',BOP(.45))
+ dipT=setTimeout(()=>{map.setPaintProperty('bld','fill-extrusion-opacity-transition',{duration:450,delay:0});map.setPaintProperty('bld','fill-extrusion-opacity',BOP(1))},380)
 }
 function tweenBuildings(j){
  if(isLive())return
- const from=shownYear,fromMode=shownMode;shownYear=j;shownMode=mode
- if(fromMode!==mode){const A=bcolor(from,fromMode),Z=bcolor(j);return tween(q=>q<=0?A:q>=1?Z:['interpolate',['linear'],q,0,A,1,Z])}
- if(mode||from===j){++bldTok;map.setPaintProperty('bld','fill-extrusion-color',bcolor(j));return}
- tween(q=>bmix(from,j,q))
+ const fromMode=shownMode;shownYear=j;shownMode=mode
+ recolor(bcolor(j),fromMode!==mode)
 }
 // year slider glides between steps instead of jumping
 let slideRaf=0
@@ -272,12 +275,16 @@ function set3d(on,move=true){
 }
 $('b3d').onclick=()=>set3d(!is3d)
 $('list').before(Object.assign(document.createElement('small'),{id:'key'}))
-document.querySelectorAll('.modes button').forEach((b,i)=>b.onclick=()=>{
- if(i===3){if(!isLive()&&window.LIVE){stop();document.querySelectorAll('.modes button').forEach(el=>el.classList.toggle('on',el===b));$('factor').hidden=true;LIVE.enter()}return}
- const wasLive=isLive()
- if(wasLive){LIVE.exit();shownMode=i;shownYear=period}
+const modeBtns=[...document.querySelectorAll('.modes button')]
+const setHash=h=>{if(location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h)}
+modeBtns.forEach(b=>b.onclick=()=>{
+ if(b.dataset.m==='live'){if(!isLive()&&window.LIVE){stop();modeBtns.forEach(el=>el.classList.toggle('on',el===b));$('factor').hidden=true;setHash('#live');LIVE.enter()}return}
+ const i=+b.dataset.m,wasLive=isLive()
+ if(!wasLive&&i===mode)return
+ if(wasLive){LIVE.exit();setHash('');shownMode=-1;shownYear=period}
  mode=i
- document.querySelectorAll('.modes button').forEach(el=>el.classList.toggle('on',el===b))
+ if(i)preload(i,ALL) // the other years of this layer load in the background for the slider
+ modeBtns.forEach(el=>el.classList.toggle('on',el===b))
  $('factor').hidden=!i
  if(i){
   $('factor').className='scale'+i
@@ -287,6 +294,9 @@ document.querySelectorAll('.modes button').forEach((b,i)=>b.onclick=()=>{
  if(wasLive){show('browse');change(period)} // fades the year's image back in and sets the building colours
  else if(ready)ground.go(groundUrl(i,period),()=>tweenBuildings(period))
 })
+// NDVI / NDBI images of the shown year load once the map is idle, so the first switch does not wait on the network
+const idle=window.requestIdleCallback||(f=>setTimeout(f,1500))
+document.addEventListener('cm:ready',()=>map.once('idle',()=>idle(()=>{preload(1,[period]);preload(2,[period])})),{once:true})
 
 // tap anywhere on the map: 150 m neighbourhood (overall period) from data/heat3d/grid.json
 let grid=null
