@@ -28,7 +28,7 @@ map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right')
 // building colour for year a blended toward year b by t (0..1); missing years fall back to the other year
 const bmix=(a,b,t)=>{const va=['coalesce',['get','a'+a],['get','a'+b]],vb=['coalesce',['get','a'+b],['get','a'+a]]
  return ['case',['any',['has','a'+a],['has','a'+b]],['interpolate',['linear'],['/',t<=0?va:t>=1?vb:['+',['*',va,1-t],['*',vb,t]],10],...STOPS],'#bcc2c9']}
-const bcolor=(j,m=mode)=>m?'#ece7dc':bmix(j,j,1)
+const bcolor=(j,m=mode)=>m?(document.documentElement.classList.contains('dark')?'#5d6b70':'#ece7dc'):bmix(j,j,1)
 // building opacity: fully opaque from zoom 14 lets MapLibre draw buildings in one pass instead of two
 const BOP=f=>['interpolate',['linear'],['zoom'],11,.75*f,14,f]
 const FADE=900,ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2
@@ -56,14 +56,45 @@ function fader(a,b,before,target){
    map.getSource(back).updateImage({url:abs(url),coordinates:CORNERS})
    setTimeout(()=>{map.off('sourcedata',onData);show()},2500)}} // fallback if the load event is missed
 }
-const roadsFC={type:'FeatureCollection',features:streets.map(([k,pts])=>({type:'Feature',properties:{k},geometry:{type:'LineString',coordinates:pts.map(([la,ln])=>[ln,la])}}))}
+// ---- roads and water: vector tiles from OpenStreetMap (data/heat3d/roads, built by scripts/roads.py) ----
+// layer r = roads, c = class 0 motorway/trunk 1 primary 2 secondary 3 tertiary 4 residential/unclassified 5 service 6 path 7 rail,
+// n = name (Thai first), b = 1 on bridges; layer l = waterways (c 0 river 1 canal 2 stream/drain); layer w = water areas
+const isDarkUI=()=>document.documentElement.classList.contains('dark')
+const byClass=(v,dflt)=>['match',['get','c'],0,v[0],1,v[1],2,v[2],3,v[3],4,v[4],5,v[5],6,v[6],dflt]
+const zw=(lo,hi)=>['interpolate',['exponential',1.5],['zoom'],12,byClass(lo,lo[4]),17,byClass(hi,hi[4])]
+const ROADW=zw([2.4,2,1.6,1.2,.55,.3,.3],[16,14,12,10,6.5,3.6,1.6])
+const CASEW=zw([3.6,3,2.4,1.9,.9,.5,.5],[19,17,14.5,12.5,8,4.6,2.2])
+function roadTheme(d){
+ if(!map.getLayer('road'))return
+ const P=(id,k,v)=>map.setPaintProperty(id,k,v)
+ for(const id of ['road','path'])P(id,'line-color',d?byClass(['#efe2c4','#dfe7e8','#dfe7e8','#cbd8db','#a7babf','#8fa4aa','#8fa4aa'],'#a7babf'):byClass(['#fff3d6','#ffffff','#ffffff','#ffffff','#ffffff','#f4f7f7','#ffffff'],'#ffffff'))
+ P('path','line-opacity',d?.45:.7)
+ P('road','line-opacity',d?byClass([.85,.8,.75,.7,.5,.4,.45],.5):byClass([.97,.95,.92,.9,.78,.62,.7],.78))
+ P('road-case','line-color',d?'rgba(0,0,0,.55)':'rgba(6,40,48,.32)')
+ P('rail','line-color',d?'#9fb3b8':'#4a5d63')
+ for(const id of ['water','water-line'])P(id,id==='water'?'fill-color':'line-color',d?'#1f6c84':'#3589a4')
+ P('water','fill-opacity',d?.6:.5)
+}
+// dark mode: map background, hillshade, satellite base, outline and focus ring (data colours stay the same)
+function themeMap(){
+ if(!ready)return
+ const d=isDarkUI(),P=(id,k,v)=>map.setPaintProperty(id,k,v)
+ P('bg','background-color',d?'#0e1d22':'#dfe6e2')
+ P('shade','hillshade-shadow-color',d?'#02080a':'#56707a');P('shade','hillshade-highlight-color',d?'#3d5960':'#fbfdf9');P('shade','hillshade-accent-color',d?'#152a30':'#7f989c')
+ P('base','raster-brightness-max',d?.62:1);P('base','raster-saturation',d?-.25:0)
+ P('outline','line-color',d?'#8fe3d8':'#074e57')
+ P('focus-fill','fill-color',d?'#e3eff0':'#153747');P('focus-line','line-color',d?'#e3eff0':'#153747')
+ roadTheme(d)
+ if(mode&&!isLive())recolor(bcolor(period))
+}
+document.addEventListener('cm:theme',themeMap)
 const empty={type:'FeatureCollection',features:[]}
 map.on('load',()=>{
  map.addSource('base',{type:'image',url:abs('data/wide-cache/landsat-2025-truecolor.jpg'),coordinates:CORNERS})
  for(const id of ['g1','g2'])map.addSource(id,{type:'image',url:abs(groundUrl(0,0)),coordinates:CORNERS})
  const dem={type:'raster-dem',tiles:[abs('data/heat3d/terrain/')+'{z}/{x}/{y}.png'],tileSize:256,minzoom:10,maxzoom:13,encoding:'mapbox',bounds:[B.w-.03,B.s-.025,B.e+.03,B.n+.025]}
  map.addSource('dem',dem);map.addSource('shade',dem)
- map.addSource('roads',{type:'geojson',data:roadsFC})
+ map.addSource('roads',{type:'vector',tiles:[abs('data/heat3d/roads/')+'{z}/{x}/{y}.pbf'],minzoom:11,maxzoom:15,bounds:[98.9245,18.7396,99.0397,18.8255]})
  map.addSource('focus',{type:'geojson',data:empty})
  map.addSource('bld',{type:'vector',tiles:[abs('data/heat3d/tiles/')+'{z}/{x}/{y}.pbf'],minzoom:11,maxzoom:15,bounds:[B.w,B.s,B.e,B.n]})
  map.addLayer({id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':.5,'hillshade-shadow-color':'#56707a','hillshade-highlight-color':'#fbfdf9','hillshade-accent-color':'#7f989c','hillshade-illumination-direction':315}})
@@ -71,14 +102,22 @@ map.on('load',()=>{
  const fade={duration:reduce?0:FADE,delay:0}
  for(const [id,o] of [['g1',base],['g2',0]])map.addLayer({id,type:'raster',source:id,paint:{'raster-opacity':o,'raster-opacity-transition':fade,'raster-fade-duration':0,'raster-resampling':'linear'}})
  map.addLayer({id:'outline',type:'line',source:{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:[...CORNERS,CORNERS[0]]}}},paint:{'line-color':'#074e57','line-width':2,'line-dasharray':[3,2.5]}})
- map.addLayer({id:'water',type:'line',source:'roads',filter:['==',['get','k'],2],paint:{'line-color':'#3589a4','line-width':['interpolate',['linear'],['zoom'],12,1.5,16,4],'line-opacity':.85}})
- map.addLayer({id:'road',type:'line',source:'roads',filter:['!=',['get','k'],2],paint:{'line-color':'#fff','line-opacity':['case',['==',['get','k'],0],.5,.86],'line-width':['interpolate',['linear'],['zoom'],12,['case',['==',['get','k'],0],.6,1.6],16,['case',['==',['get','k'],0],2,5]]}})
+ map.addLayer({id:'water',type:'fill',source:'roads','source-layer':'w',paint:{'fill-color':'#3589a4','fill-opacity':.5}})
+ map.addLayer({id:'water-line',type:'line',source:'roads','source-layer':'l',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#3589a4','line-opacity':.85,
+  'line-width':['interpolate',['exponential',1.5],['zoom'],12,['match',['get','c'],0,2.2,1,1.2,.6],17,['match',['get','c'],0,14,1,6,2.5]]}})
+ // minor streets appear from zoom 13, service lanes from 14, footpaths from 15; major roads get a thin dark casing so they read over the heat colours
+ const minor=['step',['zoom'],['<=',['get','c'],3],13,['<=',['get','c'],4],14,['<=',['get','c'],5]]
+ map.addLayer({id:'road-case',type:'line',source:'roads','source-layer':'r',filter:['<=',['get','c'],3],layout:{'line-cap':'round','line-join':'round','line-sort-key':['-',9,['get','c']]},paint:{'line-color':'rgba(6,40,48,.32)','line-width':CASEW}})
+ map.addLayer({id:'road',type:'line',source:'roads','source-layer':'r',filter:minor,layout:{'line-cap':'round','line-join':'round','line-sort-key':['-',9,['get','c']]},paint:{'line-width':ROADW}})
+ map.addLayer({id:'path',type:'line',source:'roads','source-layer':'r',minzoom:15,filter:['==',['get','c'],6],paint:{'line-width':ROADW,'line-dasharray':[1.5,1.2]}})
+ map.addLayer({id:'rail',type:'line',source:'roads','source-layer':'r',filter:['==',['get','c'],7],paint:{'line-color':'#4a5d63','line-width':['interpolate',['linear'],['zoom'],12,1,17,3],'line-dasharray':[2,2]}})
+ roadTheme(isDarkUI())
  map.addLayer({id:'focus-fill',type:'fill',source:'focus',paint:{'fill-color':'#153747','fill-opacity':.08}})
  map.addLayer({id:'focus-line',type:'line',source:'focus',paint:{'line-color':'#153747','line-width':2}})
  map.addLayer({id:'bld',type:'fill-extrusion',source:'bld','source-layer':'b',minzoom:11,
   paint:{'fill-extrusion-color':bcolor(0),'fill-extrusion-height':['*',['get','h'],exaggerate],'fill-extrusion-opacity':BOP(1),'fill-extrusion-vertical-gradient':true}})
  ground=fader('g1','g2','outline',()=>base)
- ready=true;change(period);set3d(is3d,false);plot();window.onMapReady&&onMapReady();document.dispatchEvent(new Event('cm:ready'))
+ ready=true;themeMap();change(period);set3d(is3d,false);plot();window.onMapReady&&onMapReady();document.dispatchEvent(new Event('cm:ready'))
  document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show') // the (i) button opens the credits; open they cover the footer
 })
 // Adaptive quality: if the map draws slowly while it moves or fades (median frame > 28 ms over ~90 frames), drop to 1x resolution
@@ -231,12 +270,20 @@ function glide(to){
  const t0=performance.now(),d=Math.min(1100,650+Math.abs(to-from)*60) // about as long as the map crossfade
  const step=()=>{const x=Math.min(1,(performance.now()-t0)/d);el.value=from+(to-from)*ease(x);if(x<1)slideRaf=requestAnimationFrame(step)};step()
 }
+// one legend box for all three layers: title, colour bar and ticks swap with the mode (the bar colours are in heat3d.css)
+const LEG=[['ร้อนกว่าค่ากลางเมือง °C','≤−5　 −2.5　 0　 +2.5　 ≥+5'],['ความเขียว · NDVI','≤0　 0.2　 0.4　 0.6　 ≥0.8'],['สิ่งปลูกสร้าง / ดินโล่ง · NDBI','≤−0.4　 −0.2　 0　 +0.2　 ≥+0.4']]
+function legend(){
+ const L=document.querySelector('.legend'),[t,k]=LEG[mode],was=L.className
+ L.className='legend'+(mode?' scale'+mode:'')
+ L.querySelector('b').textContent=t+(period===6||period===7?' · เทา = ไม่มีข้อมูล':'');L.querySelector('small').textContent=k
+ if(was!==L.className&&!reduce)L.animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:450,easing:'ease-out'})
+}
 function change(j,fromSlider=false){
  period=j;if(j&&!fromSlider)glide(j)
  $('period').textContent=j?2015+j:'2013–2025'
  if(!reduce){const el=$('period');el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick')}
  document.querySelector('footer small').textContent='มี.ค.–พ.ค. · '+[52,5,2,2,6,4,2,4,4,8,8][j]+' ภาพ · Landsat 8 / 9 · หักผลอากาศรายวัน'+(j===6||j===7?' · สีเทาไม่มีข้อมูล':'')
- document.querySelector('.legend b').textContent='ร้อนกว่าค่ากลางเมือง °C'+(j===6||j===7?' · เทา = ไม่มีข้อมูล':'')
+ legend()
  $('all').classList.toggle('on',!j)
  if(ready){
   ground.go(groundUrl(mode,j),()=>tweenBuildings(j))
@@ -260,12 +307,17 @@ $('home').onclick=()=>{show('browse');fit();draw()}
 $('opacity').oninput=e=>{base=e.target.value/100;if(ready)ground.set(base)}
 $('layers').onclick=()=>$('panel').hidden=!$('panel').hidden
 $('pins').onchange=plot
-$('roads').onchange=e=>{for(const id of ['road','water'])map.setLayoutProperty(id,'visibility',e.target.checked?'visible':'none')}
+$('roads').onchange=e=>{for(const id of ['road','road-case','path','rail','water','water-line'])map.setLayoutProperty(id,'visibility',e.target.checked?'visible':'none')}
 $('height').oninput=e=>{exaggerate=+e.target.value;$('heightv').textContent=exaggerate;if(ready)map.setPaintProperty('bld','fill-extrusion-height',['*',['get','h'],exaggerate])}
 // raised ground (Copernicus GLO-30). Switching terrain during a camera animation stalls MapLibre, so wait for the move to end.
+// Off by default: measured on a real laptop it roughly doubles the cost of every frame (render-to-texture + depth passes);
+// the hillshade still shows the hills. The choice is remembered (localStorage cm-relief).
+let relief=false;try{relief=localStorage.getItem('cm-relief')==='1'}catch(e){}
+$('relief').checked=relief
+$('relief').onchange=e=>{relief=e.target.checked;try{localStorage.setItem('cm-relief',relief?'1':'0')}catch(_){}if(ready)terrain()}
 function terrain(){
  if(map.isMoving())return map.once('moveend',terrain)
- const want=is3d;if(!!map.getTerrain()!==want)map.setTerrain(want?{source:'dem',exaggeration:1}:null)
+ const want=is3d&&relief;if(!!map.getTerrain()!==want)map.setTerrain(want?{source:'dem',exaggeration:1}:null)
 }
 function set3d(on,move=true){
  is3d=on;$('b3d').classList.toggle('on',on);$('b3d').innerHTML='<i data-lucide="'+(on?'building-2':'map')+'"></i>'+(on?'3D':'2D');lucide.createIcons()
@@ -278,19 +330,14 @@ $('list').before(Object.assign(document.createElement('small'),{id:'key'}))
 const modeBtns=[...document.querySelectorAll('.modes button')]
 const setHash=h=>{if(location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h)}
 modeBtns.forEach(b=>b.onclick=()=>{
- if(b.dataset.m==='live'){if(!isLive()&&window.LIVE){stop();modeBtns.forEach(el=>el.classList.toggle('on',el===b));$('factor').hidden=true;setHash('#live');LIVE.enter()}return}
+ if(b.dataset.m==='live'){if(!isLive()&&window.LIVE){stop();modeBtns.forEach(el=>el.classList.toggle('on',el===b));setHash('#live');LIVE.enter()}return}
  const i=+b.dataset.m,wasLive=isLive()
  if(!wasLive&&i===mode)return
  if(wasLive){LIVE.exit();setHash('');shownMode=-1;shownYear=period}
  mode=i
  if(i)preload(i,ALL) // the other years of this layer load in the background for the slider
  modeBtns.forEach(el=>el.classList.toggle('on',el===b))
- $('factor').hidden=!i
- if(i){
-  $('factor').className='scale'+i
-  $('factor').textContent=i===1?'ความเขียว · NDVI 0 ถึง 0.8':'สิ่งปลูกสร้าง · NDBI −0.4 ถึง 0.4'
- }
- document.querySelector('.legend').classList.toggle('dim',!!i)
+ legend()
  if(wasLive){show('browse');change(period)} // fades the year's image back in and sets the building colours
  else if(ready)ground.go(groundUrl(i,period),()=>tweenBuildings(period))
 })
@@ -326,6 +373,14 @@ const tapMark=new maplibregl.Marker({element:tapDot})
 popup.on('close',()=>tapMark.remove())
 const meter=v=>v==null?'':'<div class="tp-meter" aria-hidden="true"><i style="left:'+(Math.max(-5,Math.min(5,v))*10+50)+'%"></i></div>'
 const tone=v=>v==null?'':v>=2?'ร้อนกว่าเมืองชัดเจน':v>=.5?'อุ่นกว่าค่ากลางเล็กน้อย':v<=-.5?'เย็นกว่าค่ากลางของเมือง':'ใกล้ค่ากลางของเมือง'
+// name of the nearest named road within ~14 px of a tap (OpenStreetMap), for the popup heading
+function roadNear(pt){
+ if(!map.getLayer('road'))return null
+ const fs=map.queryRenderedFeatures([[pt.x-14,pt.y-14],[pt.x+14,pt.y+14]],{layers:['road','path']}).filter(f=>f.properties.n)
+ if(!fs.length)return null
+ fs.sort((a,b)=>a.properties.c-b.properties.c);return escapeName(String(fs[0].properties.n))
+}
+window.roadNear=roadNear
 map.on('click',async e=>{
  if(isLive())return LIVE.tap(e)
  await gridReady
@@ -335,7 +390,8 @@ map.on('click',async e=>{
  if(!s&&!b){popup.remove();return}
  const cls=v=>v==null?'':v>0?'hot':'cool'
  let html=''
- if(s)html+='<div class="tp-head"><small>รัศมี 150 ม. · 2013–2025</small><b class="tp-num '+cls(s.anom)+'">'+fmt(s.anom)+'</b><span>'+tone(s.anom)+'</span>'+meter(s.anom)+'</div>'+
+ const rn=roadNear(e.point)
+ if(s)html+='<div class="tp-head"><small>'+(rn?rn+' · ':'')+'รัศมี 150 ม. · 2013–2025</small><b class="tp-num '+cls(s.anom)+'">'+fmt(s.anom)+'</b><span>'+tone(s.anom)+'</span>'+meter(s.anom)+'</div>'+
   '<div class="tp-grid">'+[['อาคารปกคลุม',s.bld.toFixed(0)+'%'],['สูงเฉลี่ย',s.h.toFixed(1)+' ม.'],['ความเขียว',s.ndvi==null?'–':s.ndvi.toFixed(2)],['ผิวน้ำ',s.water.toFixed(0)+'%']].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'
  if(b)html+='<div class="tp-bld">'+lucide.createElement(lucide.icons.Building2).outerHTML+'<span>อาคารนี้<small>สูง ~'+(+b.h).toFixed(0)+' ม. · '+$('period').textContent+'</small></span><b class="'+cls(ba)+'">'+fmt(ba)+'</b></div>'
  tapMark.setLngLat(e.lngLat).addTo(map)

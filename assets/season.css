@@ -26,7 +26,7 @@
 .zone span{font-weight:600}
 .zone b{font-size:20px;font-variant-numeric:tabular-nums;color:var(--cm-teal-deep)}
 .zone small{grid-column:2/4;font-size:12.5px}
-.zlabel{font-weight:700;font-size:13px;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 8px #fff;pointer-events:none;white-space:nowrap}
+.zlabel{color:var(--c);font-weight:700;font-size:13px;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 8px #fff;pointer-events:none;white-space:nowrap}
 .charts{margin-top:22px}
 .charts text.sl{font-weight:600;font-size:12px}
 .charts text.cnt{fill:#7c9297;font-size:11px}

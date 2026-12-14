@@ -1,0 +1,156 @@
+/* CHILLMAI dark mode (Claude, Dec 2026). html.dark is set before first paint by the inline script in each page's <head>:
+   the visitor's choice (localStorage cm-theme) or, if none, the system setting. Loaded last on every page.
+   Map colours (background, hillshade, roads, outline) switch in explore.js on the 'cm:theme' event. Data colours stay the same. */
+.theme-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0!important;border-radius:50%!important;background:transparent;color:var(--cm-teal,#006776);border:1px solid var(--cm-line,#e1ebea);cursor:pointer;flex:none}
+.theme-btn:hover{background:var(--cm-mint,#e8f7f4)}
+.theme-btn svg{width:18px;height:18px}
+@media(max-width:900px){.theme-btn{width:32px;height:32px}.theme-btn svg{width:16px;height:16px}}
+
+html.dark{color-scheme:dark;
+ --cm-ink:#e3eff0;--cm-ink-soft:#9db5ba;--cm-line:#24404a;--cm-bg:#0b1a1f;
+ --cm-teal:#0a8a82;--cm-teal-deep:#8fe3d8;--cm-aqua:#2cc8b9;--cm-mint:#13343a;
+ --cm-sun:#e8762f;--cm-sun-deep:#ff9a5c;--cm-cream:#2a2219;--cm-cmu:#3fc7b4;--cm-old:#ff8a5c;
+ --cm-card:rgba(15,31,37,.92);--cm-shadow:0 6px 24px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.4);
+ --glass:rgba(13,27,33,.58);--glass-strong:rgba(13,27,33,.78);--glass-edge:rgba(255,255,255,.09);
+ --glass-shadow:0 10px 30px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07)}
+html.dark body.lite{--glass:rgba(13,27,33,.9);--glass-strong:rgba(13,27,33,.95)}
+html.dark body{background:var(--cm-bg);color:var(--cm-ink)}
+html.dark small,html.dark footer small{color:var(--cm-ink-soft)}
+html.dark a{color:var(--cm-aqua)}
+
+/* ---------- main map page ---------- */
+html.dark header{background:#0d1f25;color:var(--cm-ink)}
+html.dark header span{color:var(--cm-teal-deep);border-color:#24404a}
+html.dark header a{color:var(--cm-teal-deep)}
+html.dark header a:hover{background:var(--cm-mint)}
+html.dark header a:last-child{background:var(--cm-teal);color:#fff;box-shadow:none}
+html.dark header a:last-child:hover{background:#0b6f69}
+html.dark .theme-btn{color:var(--cm-teal-deep)}
+html.dark #map{background:#0e1d22}
+html.dark aside{background:#0f2228;box-shadow:-4px 0 14px rgba(0,0,0,.4);scrollbar-color:#2c4a52 transparent}
+html.dark button,html.dark select{background:transparent;color:inherit}
+html.dark button:hover,html.dark select:hover{background:#183840}
+html.dark button.on{background:var(--cm-teal);color:#fff}
+html.dark select option{background:#0f2228;color:var(--cm-ink)}
+html.dark input[type=range]{accent-color:var(--cm-aqua)}
+html.dark .heading{background:linear-gradient(135deg,#162a2b 0,#0f2228 70%);border-bottom-color:#24404a}
+html.dark .heading img{mix-blend-mode:normal}
+html.dark nav{background:#0f2228;border-bottom-color:var(--cm-line)}
+html.dark nav button.on,html.dark nav button:hover{color:var(--cm-teal-deep);background:none}
+html.dark .brand{background:#fff;border-radius:12px;padding:2px 8px}
+html.dark #search{background:#132b31;border-color:var(--cm-line)}
+html.dark #search:focus-within{background:#163238}
+html.dark #cats button{border-color:var(--cm-line)}
+html.dark #cats button.on{background:var(--cm-teal);border-color:var(--cm-teal)}
+html.dark .metrics{background:linear-gradient(180deg,#12302f,#0f2828);border-color:#21413f}
+html.dark .metrics>div{border-left-color:#24463f}
+html.dark .metrics>div:first-child{color:#ff9a5c}
+html.dark .metrics>div:nth-child(2){color:#5fd39a}
+html.dark .metrics>div:nth-child(3){color:#d9a58d}
+html.dark .metrics small{border-top-color:#24463f}
+html.dark #list button:hover,html.dark .lv-list button:hover{background:#1b2f30}
+html.dark #list b{background:#132b31}
+html.dark #list button b[style]{filter:brightness(1.55) saturate(1.1)}
+html.dark .type-symbol,html.dark .pin3d .pin{background:radial-gradient(circle at 34% 28%,#2a3f45 0,#1b2e34 60%,#132328 100%);box-shadow:0 2px 6px rgba(0,0,0,.5),0 0 0 2px rgba(255,255,255,.12)}
+html.dark .type-symbol,html.dark .pin3d .pin,html.dark #key span{color:color-mix(in srgb,var(--c) 55%,#fff)}
+html.dark .pin3d .pin{border-color:color-mix(in srgb,var(--c) 70%,#fff)}
+html.dark .pin3d .pin.on{background:radial-gradient(circle at 34% 28%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 70%);color:#fff;border-color:#fff}
+html.dark .pin3d .hb{border-color:#0f2228}
+html.dark .label{color:#e3f3f1;text-shadow:0 0 2px #071216,0 0 4px #071216,0 0 6px #071216,0 0 8px #071216}
+html.dark #detail h2,html.dark #compare h2,html.dark #method h2,html.dark .lv-head b,html.dark .line b{color:var(--cm-teal-deep)}
+html.dark #detail strong{color:#ff9a5c}
+html.dark .bars{background:#10262b;border-color:var(--cm-line)}
+html.dark #compare select{background:#132b31;border-color:var(--cm-line)}
+html.dark #compare tr:nth-child(even) td{background:#122a2f}
+html.dark td,html.dark th{border-bottom-color:var(--cm-line)}
+html.dark hr{border-top-color:var(--cm-line)}
+html.dark #method{color:#c9dadd}
+html.dark #method h3{color:var(--cm-aqua)}
+html.dark .struct div{background:#13303a}
+html.dark .why{color:var(--cm-ink)}
+html.dark #period,html.dark #clock{color:var(--cm-teal-deep)}
+html.dark #all{background:var(--cm-mint);color:var(--cm-teal-deep)}
+html.dark #all.on{background:var(--cm-teal);color:#fff}
+html.dark #b3d{color:var(--cm-teal-deep)}
+html.dark #b3d.on{background:var(--cm-teal);color:#fff}
+html.dark .modes button:not(.on){color:var(--cm-ink-soft)}
+html.dark .tools button:not(.on):hover,html.dark .modes button:not(.on):hover{background:rgba(255,255,255,.08)}
+html.dark .legend b,html.dark .legend small,html.dark footer small,html.dark #period{text-shadow:0 0 8px rgba(0,0,0,.6)}
+html.dark #lnow{border-color:rgba(255,255,255,.15)}
+/* MapLibre controls */
+html.dark .maplibregl-ctrl-group button+button{border-top-color:rgba(255,255,255,.1)}
+html.dark .maplibregl-ctrl-group button:hover{background:rgba(255,255,255,.1)!important}
+html.dark .maplibregl-ctrl-icon{filter:invert(1) hue-rotate(180deg) brightness(1.2)}
+html.dark .maplibregl-ctrl-attrib{background:rgba(13,27,33,.75)!important;color:#9db5ba}
+html.dark .maplibregl-ctrl-attrib a{color:#b9d0d4}
+html.dark .maplibregl-ctrl-attrib-button{filter:invert(1)}
+html.dark .maplibregl-ctrl-scale{background:rgba(13,27,33,.8);color:var(--cm-ink);border-color:#8fe3d8}
+/* popups and cards on the map */
+html.dark .tap .maplibregl-popup-close-button{background:rgba(255,255,255,.08);color:var(--cm-ink-soft)}
+html.dark .tap .maplibregl-popup-close-button:hover{background:rgba(255,255,255,.18);color:#fff}
+html.dark .tp-grid div,html.dark .wx-grid>div,html.dark .wx-wind{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08)}
+html.dark .tp-bld{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.09)}
+html.dark .tp-meter i,html.dark .tap-dot{background:#0f2228;border-color:#e3eff0}
+html.dark .hot{color:#ff8a5c}
+html.dark .cool{color:#3fd0bf}
+html.dark .tp-num[style]{filter:brightness(1.5)}
+html.dark .wx-tog button{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+html.dark .wx-tog button.on{background:var(--cm-teal);color:#fff}
+html.dark .wx-wind .ring{fill:rgba(255,255,255,.06);stroke:rgba(255,255,255,.18)}
+html.dark .hs-btn{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+html.dark .hs-btn:hover{background:rgba(255,255,255,.12)}
+html.dark .hs-demo{color:#ff9a5c}
+/* real-time mode */
+html.dark .lv-big{background:linear-gradient(120deg,rgba(255,255,255,.05),rgba(232,118,47,.14));border-color:rgba(255,255,255,.08)}
+html.dark .lv-big b{color:#ff9a5c}
+html.dark .lv-wind circle{fill:rgba(255,255,255,.08);stroke:rgba(255,255,255,.2)}
+html.dark .lv-wind path,html.dark .tp-wide b svg path{fill:var(--cm-ink)}
+html.dark .lv-chart .ax line{stroke:#23414a}
+html.dark .lv-chart .ax text{fill:#86a1a7}
+html.dark .lv-chart .la,html.dark .lv-keys .k-a:before{stroke:#2cc8b9;background:#2cc8b9}
+html.dark .lv-chart #cur .ca{fill:#2cc8b9}
+html.dark .lv-chart #cur .cs,html.dark .lv-chart #cur .ca{stroke:#0f2228}
+html.dark .lv-chart .pk text{fill:#ff9a5c}
+html.dark .lv-keys{color:var(--cm-ink-soft)}
+html.dark .lv-story{background:#2a2219}
+html.dark .lv-night{background:#16283a}
+html.dark .lv-night svg{color:#9db8e0}
+html.dark .lv-list button{border-top-color:var(--cm-line)}
+html.dark .lv-list .hb{box-shadow:0 0 0 2px #0f2228,0 0 0 3px rgba(255,255,255,.15)}
+html.dark .lv-src{color:var(--cm-ink-soft)}
+html.dark .lv-src code{background:#132b31}
+
+/* ---------- รายฤดู and NDVI / NDBI pages (pages.css, season.css) ---------- */
+html.dark .site{background:#0d1f25}
+html.dark .site>span{border-left-color:#24404a}
+html.dark .site nav a{color:var(--cm-teal-deep)}
+html.dark .site nav a.cta{color:#fff}
+html.dark .card,html.dark .btn{background:#10242a}
+html.dark .btn{color:var(--cm-teal-deep)}
+html.dark .stat.hot{background:linear-gradient(135deg,#2a2016,#10242a);border-color:#4a3524}
+html.dark .stat.s-hot b,html.dark .pair .s-hot,html.dark .pair .s-hot b,html.dark .chip.gap{color:#ff9a5c}
+html.dark .stat.s-rain b,html.dark .pair .s-rain,html.dark .pair .s-rain b,html.dark #lg-note,html.dark .chip.rainc{color:#6cb8e0}
+html.dark .stat.s-cool b,html.dark .pair .s-cool,html.dark .pair .s-cool b{color:#5fc4b2}
+html.dark .block p,html.dark .season-side p{color:#c9dadd}
+html.dark .seg{background:#0d1f25}
+html.dark .seg button:hover:not(:disabled),html.dark .seg button.on{background:#183840;color:var(--cm-teal-deep)}
+html.dark select{background:#132b31}
+html.dark #filters button{background:transparent}
+html.dark #filters button.on{background:var(--cm-teal);color:#fff}
+html.dark #list button b:nth-of-type(2){background:#2a2219}
+html.dark .effects div:nth-child(3),html.dark .effects div:nth-child(4){background:#1f2722}
+html.dark .zlabel{color:color-mix(in srgb,var(--c) 45%,#fff);text-shadow:0 0 3px #071216,0 0 6px #071216,0 0 8px #071216,0 0 12px #071216}
+html.dark .chip.air{color:#9db5ba}
+/* charts are inline SVG with colour attributes: CSS wins over presentation attributes */
+html.dark .charts text{fill:#9db5ba}
+html.dark .charts text.val{fill:#c9dadd}
+html.dark .charts text.few{fill:#6cb8e0}
+html.dark [stroke="#d6e3df"],html.dark [stroke="#e1ebea"]{stroke:#23414a}
+html.dark [stroke="#37598e"]{stroke:#7ea6e6}
+html.dark [fill="#37598e"]{fill:#7ea6e6}
+html.dark [stroke="#526879"]{stroke:#9db5ba}
+html.dark [stroke="#087568"]{stroke:#2cc8b9}
+html.dark [fill="#087568"]{fill:#2cc8b9}
+html.dark [stroke="#bc4621"]{stroke:#ff8a5c}
+html.dark [fill="#bc4621"]{fill:#ff8a5c}
+html.dark .charts circle{stroke:#10242a}

@@ -21,7 +21,7 @@ card.innerHTML='<button class="wx-head" aria-expanded="true" aria-controls="wx-b
  '<div><small>ฝุ่นควัน (AOD)</small><b><span data-k="aod" data-d="2">–</span></b><em id="wx-aod"></em></div></div>'+
  '<div class="wx-sun">'+svgI('Sun')+'<span>ดวงอาทิตย์ตอนถ่ายภาพ: เงย <b><span data-k="sel">–</span>°</b> · ทิศ <b><span data-k="saz">–</span>°</b></span></div>'+
  '<div class="wx-sun">'+svgI('Images')+'<span>ภาพดาวเทียมที่ใช้ได้ <b id="wx-used">–</b> ภาพ (ที่เหลือมีเมฆมาก)</span></div>'+
- '<a class="wx-live" href="#live">'+svgI('Wind')+'ดูลม เมฆ และความร้อนวันนี้แบบสด</a>'+
+ '<a class="wx-live" href="#live">'+svgI('Wind')+'ดูลม เมฆ และความร้อนวันนี้ (สด)</a>'+
  '<small class="wx-note">ค่าระดับเมือง ไม่ใช่รายถนน: อากาศ ERA5-Land ~9 กม. · ฝน CHIRPS ~5 กม. · ฝุ่น MODIS 1 กม.</small></div>'
 sec.append(card)
 const head=card.querySelector('.wx-head')

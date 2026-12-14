@@ -77,9 +77,12 @@
 .pin3d:hover .pin{transform:scale(1.15)}
 #key span{color:var(--c)}
 
-/* ---- legend fades back while NDVI / NDBI is shown ---- */
-.legend,#factor{transition:opacity .5s ease,transform .5s ease}
-.legend.dim{opacity:.35}
+/* ---- the legend swaps its bar for NDVI / NDBI (same colours as the images) ---- */
+.legend.scale1 div{background:linear-gradient(90deg,#d6b28c,#f2dfac,#c4d983,#52ad76,#087455,#034237)}
+.legend.scale2 div{background:linear-gradient(90deg,#167f90,#83c9c8,#f5e9cd,#e3a672,#b56048,#632d4b)}
+#factor{display:none!important}
+/* area names sit above the pins so they stay readable */
+.label{z-index:4}
 #factor:not([hidden]){animation:cm-in .4s ease}
 #panel:not([hidden]){animation:cm-in .25s ease}
 @keyframes cm-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
@@ -154,3 +157,5 @@ canvas.wind.on{opacity:1}
 @media(max-width:900px){header a{white-space:nowrap}}
 /* lighter drawing mode on slow machines (set by explore.js): no blur behind panels */
 body.lite{--glass:rgba(255,255,255,.88);--glass-strong:rgba(255,255,255,.94);--glass-blur:none}
+#panel input[type=checkbox]{accent-color:var(--cm-teal,#006776);width:15px;height:15px;vertical-align:-2px;margin-right:4px}
+#panel label small{color:var(--cm-ink-soft,#4a656c);font-size:11px}

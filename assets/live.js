@@ -268,7 +268,8 @@ function tapHTML(ll){
  const c=cur,e=estAt(ll.lat,ll.lng,c);if(!e)return null
  const w=windAt(ll.lat,ll.lng,c),cl=cloudAt(ll.lat,ll.lng),sv=satAt(ll.lat,ll.lng)
  const wnote=!w?'':w.r<.7?'อ่อนลงเพราะอาคารหนาแน่น':w.r>1.05?'แรงขึ้นเพราะพื้นที่โล่ง/ผิวน้ำ':'ใกล้เคียงลมของเมือง'
- return '<div class="tp-head"><small>'+hhmm(hour)+' น. · ค่าประมาณ ไม่ใช่ค่าวัด</small><b class="tp-num" style="color:'+(e.v>=34?'#b4471c':e.v<=24?'#00796f':'#0d3640')+'">'+e.v.toFixed(1)+'°C</b><span>อุณหภูมิพื้นผิวโดยประมาณ</span></div>'+
+ const rn=window.roadNear?.(map.project(ll))
+ return '<div class="tp-head"><small>'+(rn?rn+' · ':'')+hhmm(hour)+' น. · ค่าประมาณ ไม่ใช่ค่าวัด</small><b class="tp-num" style="color:'+(e.v>=34?'#b4471c':e.v<=24?'#00796f':'#0d3640')+'">'+e.v.toFixed(1)+'°C</b><span>อุณหภูมิพื้นผิวโดยประมาณ</span></div>'+
   '<div class="tp-grid"><div><small>ค่ากลางพื้นที่ (แบบจำลอง)</small><b>'+e.base.toFixed(1)+'°C</b></div><div><small>รูปแบบดาวเทียม</small><b>'+(e.anom==null?'–':(e.anom>0?'+':'')+e.anom.toFixed(1)+'°C')+'</b></div>'+
   (w?'<div class="tp-wide"><small>ลมที่จุดนี้</small><b><svg viewBox="-12 -12 24 24" aria-hidden="true"><path style="transform:rotate('+(w.d+180).toFixed(0)+'deg)" d="M0 -8L4.5 1H1.3V8H-1.3V1H-4.5Z"/></svg>'+w.s.toFixed(1)+' ม./วิ</b><em>จาก'+dirName(w.d)+' · กระโชก ~'+w.gust.toFixed(1)+' · '+wnote+'</em></div>':'')+
   '<div class="tp-wide"><small>เมฆเหนือจุดนี้</small><b>'+(cl==null?'–':Math.round(cl*100)+'%')+'</b><em>'+(cl==null?(cloudInfo?.fail?'ภาพเมฆโหลดไม่ได้':'แสดงเฉพาะเวลาปัจจุบัน'):'Himawari '+hhmm((cloudInfo.time/36e5+TZ)%24)+' น. · ช่องละ ~'+(cloudInfo.day?'1':'2')+' กม.')+'</em></div>'+

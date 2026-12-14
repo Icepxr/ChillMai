@@ -95,16 +95,26 @@ if(window.maplibregl&&(!maplibregl.supported||maplibregl.supported({failIfMajorP
   map.addLayer({id:'base',type:'raster',source:'base'})
   map.addSource('heat',{type:'image',url:abs(img()),coordinates:C})
   map.addLayer({id:'heat',type:'raster',source:'heat',paint:{'raster-opacity':.85,'raster-fade-duration':0}})
-  map.addSource('roads',{type:'geojson',data:{type:'FeatureCollection',features:streets.filter(r=>r[0]>0).map(([k,p])=>({type:'Feature',properties:{k},geometry:{type:'LineString',coordinates:p.map(([a,b])=>[b,a])}}))}})
-  map.addLayer({id:'roads',type:'line',source:'roads',paint:{'line-color':['case',['==',['get','k'],2],'#3589a4','#ffffff'],'line-opacity':.75,'line-width':['interpolate',['linear'],['zoom'],12,1,16,3.5]}})
+  // main roads and water from the same OpenStreetMap tiles as the main map (data/heat3d/roads, scripts/roads.py)
+  map.addSource('roads',{type:'vector',tiles:[abs('data/heat3d/roads/')+'{z}/{x}/{y}.pbf'],minzoom:11,maxzoom:15,bounds:[98.9245,18.7396,99.0397,18.8255]})
+  map.addLayer({id:'water',type:'fill',source:'roads','source-layer':'w',paint:{'fill-color':'#3589a4','fill-opacity':.55}})
+  map.addLayer({id:'water-line',type:'line',source:'roads','source-layer':'l',filter:['<=',['get','c'],1],paint:{'line-color':'#3589a4','line-opacity':.8,'line-width':['interpolate',['linear'],['zoom'],12,1,16,4]}})
+  map.addLayer({id:'roads',type:'line',source:'roads','source-layer':'r',filter:['<=',['get','c'],3],layout:{'line-cap':'round','line-join':'round'},
+   paint:{'line-color':'#ffffff','line-opacity':.8,'line-width':['interpolate',['exponential',1.5],['zoom'],12,['match',['get','c'],0,2,1,1.7,1.2],16,['match',['get','c'],0,9,1,8,5]]}})
+  theme()
   const rect=(w,s,e,n)=>[[w,s],[e,s],[e,n],[w,n],[w,s]]
   const zf=[['old',rect(98.9801,18.781,98.9944,18.7964)],['cmu',[[98.939,18.799],[98.9418,18.7902],[98.9638,18.7894],[98.9682,18.798],[98.9636,18.8082],[98.9525,18.813],[98.943,18.8096],[98.939,18.799]]],['ck',rect(98.994,18.754,99.006,18.789)]]
   map.addSource('zones',{type:'geojson',data:{type:'FeatureCollection',features:zf.map(([k,c])=>({type:'Feature',properties:{c:Z[k].color},geometry:{type:'LineString',coordinates:c}}))}})
   map.addLayer({id:'zones',type:'line',source:'zones',paint:{'line-color':['get','c'],'line-width':2.4,'line-dasharray':[3,2]}})
   for(const [k,lng,lat] of [['old',98.9873,18.7975],['cmu',98.9525,18.806],['ck',99.0,18.7905]]){
-   const el=Object.assign(document.createElement('div'),{className:'zlabel',textContent:Z[k].name});el.style.color=Z[k].color
+   const el=Object.assign(document.createElement('div'),{className:'zlabel',textContent:Z[k].name});el.style.setProperty('--c',Z[k].color)
    new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([lng,lat]).addTo(map)}
   if(innerWidth<900)document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
  })
+  // dark mode (assets/theme.js fires cm:theme): darker background and satellite base, softer roads
+  function theme(){if(!map.getLayer('roads'))return;const d=document.documentElement.classList.contains('dark'),P=(i,k,v)=>map.setPaintProperty(i,k,v)
+   P('bg','background-color',d?'#0e1d22':'#e5ecea');P('base','raster-brightness-max',d?.62:1);P('roads','line-color',d?'#d6e2e4':'#ffffff');P('roads','line-opacity',d?.6:.8)
+   for(const [i,k] of [['water','fill-color'],['water-line','line-color']])P(i,k,d?'#1f6c84':'#3589a4')}
+  document.addEventListener('cm:theme',theme)
 }else $('map').innerHTML='<p style="padding:20px">เบราว์เซอร์นี้แสดงแผนที่ไม่ได้ (ต้องเปิด WebGL)</p>'
 }
