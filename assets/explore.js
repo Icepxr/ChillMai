@@ -377,7 +377,8 @@ const setHash=h=>{if(location.hash!==h)history.replaceState(null,'',location.pat
 modeBtns.forEach(b=>b.onclick=()=>{
  if(b.dataset.m==='live'){if(!isLive()&&window.LIVE){stop();selectMode(b);setHash('#live');LIVE.enter()}return}
  const i=+b.dataset.m,wasLive=isLive()
- if(!wasLive&&i===mode)return
+ if(!wasLive&&location.hash==='#live')setHash('')
+ if(!wasLive&&i===mode){selectMode(b);return}
  if(wasLive){LIVE.exit();setHash('');shownMode=-1;shownYear=period}
  mode=i
  if(i)preload(i,ALL) // the other years of this layer load in the background for the slider

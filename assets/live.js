@@ -138,7 +138,11 @@ function addLayers(){
  map.addLayer({id:'clouds',type:'raster',source:'clouds',paint:{
   'raster-opacity':0,'raster-fade-duration':0,'raster-opacity-transition':{duration:reduce?0:420,delay:0}}})
 }
-function onReady(){addLayers();if(pending){pending=false;L.enter()}else if(location.hash==='#live'||/[?&](live|ws)=/.test(location.search))document.querySelector('.modes .lv-mode')?.click()}
+function onReady(){
+ addLayers()
+ // Follow the selected tab so an early mode switch wins over the default.
+ if(document.querySelector('.modes .lv-mode.on'))L.enter()
+}
 // the map can finish loading before this script has run (small inline style): then start right away
 ready?setTimeout(onReady):document.addEventListener('cm:ready',onReady,{once:true})
 addEventListener('hashchange',()=>{if(location.hash==='#live'&&!L.on)document.querySelector('.modes .lv-mode')?.click()})
@@ -573,9 +577,8 @@ setOpen(false)
 L.open=setOpen
 
 // ---------- enter / leave live mode ----------
-let pending=false
 L.enter=()=>{
- if(!ready||!map.getSource('sat')){pending=true;return} // map still loading: enter as soon as it is ready
+ if(!ready||!map.getSource('sat'))return // onReady checks the selected tab
  if(L.on)return
  L.on=true;document.body.classList.add('live')
  $('lvfoot').hidden=$('now').hidden=false;document.querySelector('.lv-legend').hidden=false
