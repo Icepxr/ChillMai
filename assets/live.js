@@ -7,7 +7,7 @@
 //    NOAA-20 VIIRS land surface temperature (~13:30, 1 km), decoded from its colour map.
 // Street-level heat = model surface temperature + Landsat "hotter than the city" pattern (grid.json) x sun strength. Not validated yet.
 // Local wind = model wind x an urban roughness factor from building cover / height / water (grid.json): a visual estimate.
-// Clouds are drawn as translucent blocks at ~1.5 km with shadows on the ground from the real sun position; cloud height is illustrative.
+// Cloud opacity is inferred from Himawari imagery. Shadows are illustrative.
 (()=>{
 const ABS=[16,'#0b4f6c',22,'#00a99d',28,'#f6f1e2',34,'#f2b14c',40,'#e8762f',46,'#a61e2d',52,'#5a1030']
 window.ABS=ABS // heatscout.js colours field points on this scale
@@ -128,18 +128,15 @@ function estAt(lat,lon,c){
 
 // ---------- map layers (added once, hidden until live mode) ----------
 const BLANK=(()=>{const c=document.createElement('canvas');c.width=c.height=1;return c.toDataURL()})()
-const EMPTY={type:'FeatureCollection',features:[]}
 function addLayers(){
  if(map.getSource('sat'))return
  map.addSource('sat',{type:'image',url:BLANK,coordinates:CORNERS})
  map.addSource('cshade',{type:'image',url:BLANK,coordinates:CORNERS})
- map.addSource('cloud3d',{type:'geojson',data:EMPTY})
+ map.addSource('clouds',{type:'image',url:BLANK,coordinates:CORNERS})
  map.addLayer({id:'sat',type:'raster',source:'sat',paint:{'raster-opacity':0,'raster-opacity-transition':{duration:reduce?0:700,delay:0},'raster-fade-duration':0,'raster-resampling':'nearest'}},'outline')
  map.addLayer({id:'cshade',type:'raster',source:'cshade',paint:{'raster-opacity':0,'raster-opacity-transition':{duration:reduce?0:900,delay:0},'raster-fade-duration':0,'raster-resampling':'linear'}},'focus-fill')
- map.addLayer({id:'cloud3d',type:'fill-extrusion',source:'cloud3d',layout:{visibility:'none'},paint:{
-  'fill-extrusion-color':['interpolate',['linear'],['get','a'],0,'#ffffff',1,'#dfe6ee'],
-  'fill-extrusion-base':['-',1500,['*',['get','a'],260]],'fill-extrusion-height':['+',1520,['*',['get','a'],760]],
-  'fill-extrusion-opacity':.5,'fill-extrusion-vertical-gradient':true}})
+ map.addLayer({id:'clouds',type:'raster',source:'clouds',paint:{
+  'raster-opacity':0,'raster-fade-duration':0,'raster-opacity-transition':{duration:reduce?0:420,delay:0}}})
 }
 function onReady(){addLayers();if(pending){pending=false;L.enter()}else if(location.hash==='#live'||/[?&](live|ws)=/.test(location.search))document.querySelector('.modes .lv-mode')?.click()}
 // the map can finish loading before this script has run (small inline style): then start right away
@@ -159,9 +156,9 @@ function draw(force){
   if(force||!busy()||t-lastGround>110){lastGround=t;paintGround(cur)}
   if(force||!busy()||t-lastBld>1200){lastBld=t;paintBuildings(cur);if(!busy())plot()} // each building recolour re-reads every tile: rarely while playing
   clearTimeout(pendT);if(busy())pendT=setTimeout(()=>{paintGround(cur);paintBuildings(cur);card(cur);plot()},300)
-  wind.target(cur);cloudShow();shadow(light(hour))
+  wind.target(cur);light(hour)
  }
- card(cur);clock();chartCursor();hot(cur)
+ cloudShow();card(cur);clock();chartCursor();hot(cur)
  if(!busy())refreshTap()
 }
 let firstGround=true
@@ -265,23 +262,37 @@ function windAt(lat,lon,c){
  return{s,r,d:(Math.atan2(-u,-v)*180/Math.PI+360)%360,gust:s*Math.max(1,gf)*(1.15-.15*r)}
 }
 function tapHTML(ll){
- const c=cur,e=estAt(ll.lat,ll.lng,c);if(!e)return null
+ const heading=ll.heading
+ const c=cur,e=estAt(ll.lat,ll.lng,c)
+ if(!e)return heading?heading+'<small>'+(omFail?'โหลดข้อมูลอากาศไม่ได้':c?'ไม่มีข้อมูลจุดนี้':'กำลังโหลดข้อมูล…')+'</small>':null
  const w=windAt(ll.lat,ll.lng,c),cl=cloudAt(ll.lat,ll.lng),sv=satAt(ll.lat,ll.lng)
  const wnote=!w?'':w.r<.7?'อ่อนลงเพราะอาคารหนาแน่น':w.r>1.05?'แรงขึ้นเพราะพื้นที่โล่ง/ผิวน้ำ':'ใกล้เคียงลมของเมือง'
  const rn=window.roadNear?.(map.project(ll))
- return '<div class="tp-head"><small>'+(rn?rn+' · ':'')+hhmm(hour)+' น. · ค่าประมาณ ไม่ใช่ค่าวัด</small><b class="tp-num" style="color:'+(e.v>=34?'#b4471c':e.v<=24?'#00796f':'#0d3640')+'">'+e.v.toFixed(1)+'°C</b><span>อุณหภูมิพื้นผิวโดยประมาณ</span></div>'+
+ return heading+'<div class="tp-head"><small>'+(rn?rn+' · ':'')+hhmm(hour)+' น. · ค่าประมาณ ไม่ใช่ค่าวัด</small><b class="tp-num" style="color:'+(e.v>=34?'#b4471c':e.v<=24?'var(--cm-teal-deep)':'var(--cm-ink)')+'">'+e.v.toFixed(1)+'°C</b><span>อุณหภูมิพื้นผิวโดยประมาณ</span></div>'+
   '<div class="tp-grid"><div><small>ค่ากลางพื้นที่ (แบบจำลอง)</small><b>'+e.base.toFixed(1)+'°C</b></div><div><small>รูปแบบดาวเทียม</small><b>'+(e.anom==null?'–':(e.anom>0?'+':'')+e.anom.toFixed(1)+'°C')+'</b></div>'+
   (w?'<div class="tp-wide"><small>ลมที่จุดนี้</small><b><svg viewBox="-12 -12 24 24" aria-hidden="true"><path style="transform:rotate('+(w.d+180).toFixed(0)+'deg)" d="M0 -8L4.5 1H1.3V8H-1.3V1H-4.5Z"/></svg>'+w.s.toFixed(1)+' ม./วิ</b><em>จาก'+dirName(w.d)+' · กระโชก ~'+w.gust.toFixed(1)+' · '+wnote+'</em></div>':'')+
-  '<div class="tp-wide"><small>เมฆเหนือจุดนี้</small><b>'+(cl==null?'–':Math.round(cl*100)+'%')+'</b><em>'+(cl==null?(cloudInfo?.fail?'ภาพเมฆโหลดไม่ได้':'แสดงเฉพาะเวลาปัจจุบัน'):'Himawari '+hhmm((cloudInfo.time/36e5+TZ)%24)+' น. · ช่องละ ~'+(cloudInfo.day?'1':'2')+' กม.')+'</em></div>'+
+  '<div class="tp-wide"><small>สัญญาณเมฆโดยประมาณ</small><b>'+(cl==null?'–':cl<.15?'น้อย':cl<.5?'บางส่วน':'มาก')+'</b><em>'+(cl==null?(nearNow()?'ไม่มีภาพที่ใช้ได้':'แสดงเฉพาะเวลาปัจจุบัน'):'Himawari '+hhmm((CL.time/36e5+TZ)%24)+' น. · ~'+(CL.day?'1':'2')+' กม.')+'</em></div>'+
   (sv?'<div class="tp-wide"><small>VIIRS วัดจริง '+sv.label+' (ช่อง 1 กม.)</small><b>'+sv.v.toFixed(1)+'°C</b></div>':'')+'</div>'
 }
 L.tap=e=>{
  if(map.getLayer('hs-pt')&&map.queryRenderedFeatures(e.point,{layers:['hs-pt']}).length){tapMark.remove();return}
  tapAt(e.lngLat)
 }
-function tapAt(ll){const h=tapHTML(ll);if(!h){popup.remove();return}tapLL=ll;tapMark.setLngLat(ll).addTo(map);popup.setLngLat(ll).setHTML(h).addTo(map)}
-const refreshTap=()=>{if(popup.isOpen()&&tapLL){const h=tapHTML(tapLL);if(h)popup.setHTML(h)}}
-L.place=p=>{camera({center:[p[3],p[2]],zoom:16,pitch:is3d?58:0});setTimeout(()=>tapAt({lng:p[3],lat:p[2]}),reduce?0:500)}
+function tapAt({lng,lat},place){
+ const ll={lng,lat,heading:placeHeading(lat,lng,place)}
+ const h=tapHTML(ll)
+ if(!h){popup.remove();return}
+ tapLL=ll
+ tapMark.setLngLat(ll).addTo(map)
+ popup.setLngLat(ll).setHTML(h).addTo(map)
+}
+const refreshTap=()=>{if(L.on&&popup.isOpen()&&tapLL){const h=tapHTML(tapLL);if(h)popup.setHTML(h)}}
+L.place=p=>{
+ // Reserve space above the selected pin for the live observations.
+ map.easeTo({center:[p[3],p[2]],offset:[0,map.getContainer().clientHeight*.19],zoom:16,pitch:is3d?58:0,duration:reduce?0:900})
+ tapAt({lng:p[3],lat:p[2]},p)
+ if(map.isMoving())map.once('moveend',refreshTap)
+}
 L.color=p=>{const e=cur&&estAt(p[2],p[3],cur);return e?colorOf(e.v):'#bcc2c9'}
 L.label=p=>{const e=cur&&estAt(p[2],p[3],cur);return e?e.v.toFixed(1)+'°C (ประมาณ '+hhmm(hour)+' น.)':'–'}
 
@@ -355,75 +366,133 @@ async function tileCrop(url,z,box){
  const x0=Math.floor(wx(box[0],z))-tx*256,x1=Math.ceil(wx(box[2],z))-tx*256,y0=Math.floor(wy(box[3],z))-ty*256,y1=Math.ceil(wy(box[1],z))-ty*256
  const w=x1-x0,h=y1-y0,c=document.createElement('canvas');c.width=w;c.height=h
  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bmp,-x0,-y0)
- return{canvas:c,data:g.getImageData(0,0,w,h).data,w,h,X0:tx*256+x0,Y0:ty*256+y0,z,
+ bmp.close()
+ return{time:Date.parse(r.headers.get("layer-time-actual")),canvas:c,data:g.getImageData(0,0,w,h).data,w,h,X0:tx*256+x0,Y0:ty*256+y0,z,
   corners:[[ilon(tx*256+x0,z),ilat(ty*256+y0,z)],[ilon(tx*256+x1,z),ilat(ty*256+y0,z)],[ilon(tx*256+x1,z),ilat(ty*256+y1,z)],[ilon(tx*256+x0,z),ilat(ty*256+y1,z)]]}
 }
 
-// ---------- clouds (Himawari): 3D blocks + ground shadows ----------
-let cloudOn=true,cloudInfo=null,CL=null // CL: cloud amount 0..1 per satellite cell of the crop
+// Himawari cloud evidence, not calibrated cloud-cover probabilities.
+let cloudOn=true,cloudChecked=false,CL=null,loadingClouds=false
 const CBOX=[B.w-.3,B.s-.25,B.e+.3,B.n+.25]
+const fresh=t=>Number.isFinite(t)&&t<=Date.now()&&Date.now()-t<=36e5
+const nearNow=()=>Math.abs(hour-nowHour())<.25
+const ramp=(v,a,b)=>clamp((v-a)/(b-a),0,1)
+async function band(visible,stamp='default'){
+ const z=visible?7:6,[tx,ty]=tileXY(z)
+ const layer=visible?'Himawari_AHI_Band3_Red_Visible_1km':'Himawari_AHI_Band13_Clean_Infrared'
+ const c=await tileCrop(GIBS(layer,stamp,'GoogleMapsCompatible_Level'+z,z,ty,tx),z,CBOX)
+ if(!fresh(c.time))return null
+ const a=new Float32Array(c.w*c.h).fill(NaN)
+ for(let i=0;i<a.length;i++){
+  const j=i*4,r=c.data[j],g=c.data[j+1],b=c.data[j+2]
+  if(c.data[j+3]<128)continue
+  // NASA GIBS Clean_Longwave_Infrared_Window_Band.xml: coloured bins are
+  // very cold. The neutral ramp is about 2.55 grey levels per degree C.
+  a[i]=visible?r:Math.max(r,g,b)-Math.min(r,g,b)>5?-20:(148-r)/2.55
+ }
+ return {...c,a}
+}
+function sample(c,x,y){
+ const i=Math.floor(x),j=Math.floor(y)
+ if(i<0||j<0||i+1>=c.w||j+1>=c.h)return NaN
+ const u=x-i,v=y-j,k=j*c.w+i,a=c.a
+ return (a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+c.w]*(1-u)+a[k+c.w+1]*u)*v
+}
+function field(vis,ir){
+ const c=vis||ir,a=new Float32Array(c.w*c.h).fill(NaN)
+ const sun=sunAt((c.time/36e5+TZ)%24)
+ const daylight=Math.max(.35,Math.sin(sun.el*Math.PI/180))
+ const air=cityAt((c.time/36e5+TZ)%24)?.t??24
+ let hits=0,total=0,valid=0
+ for(let i=0;i<a.length;i++){
+  const X=c.X0+i%c.w+.5,Y=c.Y0+Math.floor(i/c.w)+.5
+  const lon=ilon(X,c.z),lat=ilat(Y,c.z),inside=lon>=B.w&&lon<=B.e&&lat>=B.s&&lat<=B.n
+  if(inside)total++
+  if(!Number.isFinite(c.a[i]))continue
+  const temp=ir?(vis?sample(ir,X/2-ir.X0-.5,Y/2-ir.Y0-.5):ir.a[i]):NaN
+  const cold=Number.isFinite(temp)?ramp(air-temp,7,30):0
+  const bright=vis?ramp(vis.a[i]/Math.sqrt(daylight),48,165):0
+  a[i]=vis?Math.max(.85*cold,bright*(.78+.22*cold)):cold
+  if(inside){valid++;if(a[i]>.35)hits++}
+ }
+ if(!valid||valid<total*.9)return null
+ return {...c,a,sun,frac:hits/valid,day:!!vis,combined:!!vis&&!!ir}
+}
 async function loadClouds(){
- const day=OM?.isDay!=null?!!OM.isDay:sunAt(nowHour()).el>0
- const [lay,tms,z]=day?['Himawari_AHI_Band3_Red_Visible_1km','GoogleMapsCompatible_Level7',7]:['Himawari_AHI_Band13_Clean_Infrared','GoogleMapsCompatible_Level6',6]
- const [tx,ty]=tileXY(z),t0=Math.floor(Date.now()/6e5)*6e5
- for(let k=2;k<9;k++){
-  const t=new Date(t0-k*6e5)
-  try{
-   const c=await tileCrop(GIBS(lay,t.toISOString().slice(0,16)+':00Z',tms,z,ty,tx),z,CBOX)
-   let opaque=0;for(let i=3;i<c.data.length;i+=4)if(c.data[i]>0)opaque++
-   if(opaque<c.w*c.h*.5)continue
-   // brightness -> cloud amount (day: bright = cloud; night IR: cold cloud tops are bright)
-   const a=new Float32Array(c.w*c.h);for(let i=0;i<a.length;i++){const v=c.data[i*4];a[i]=day?clamp((v-38)/110,0,1):clamp((v-128)/70,0,1)}
-   CL={a,w:c.w,h:c.h,X0:c.X0,Y0:c.Y0,z,corners:c.corners}
-   let cl=0,n=0;for(let y=0;y<c.h;y++)for(let x=0;x<c.w;x++){const lon=ilon(c.X0+x+.5,z),lat=ilat(c.Y0+y+.5,z);if(lon>=B.w&&lon<=B.e&&lat>=B.s&&lat<=B.n){n++;if(a[y*c.w+x]>.35)cl++}}
-   cloudInfo={time:t,day,frac:n?cl/n:0}
-   buildClouds();cloudShow();satLine();refreshTap();return true
-  }catch(e){if(k===8)console.warn('clouds',e.message)}
+ if(loadingClouds)return
+ loadingClouds=true
+ try{
+  const [visLatest,irLatest]=await Promise.all([sunAt(nowHour()).el>6?band(true).catch(()=>null):null,band(false).catch(()=>null)])
+  let vis=visLatest,ir=irLatest
+  if(vis&&sunAt((vis.time/36e5+TZ)%24).el<8)vis=null
+  if(vis&&ir&&vis.time!==ir.time){
+   const stamp=new Date(vis.time).toISOString().replace('.000','')
+   const paired=await band(false,stamp).catch(()=>null)
+   ir=paired?.time===vis.time?paired:null
+  }
+  const next=(vis&&field(vis,ir))||(irLatest&&field(null,irLatest))
+  if(next&&(!CL||next.time>=CL.time)){
+   CL=next
+   buildClouds()
+  }else if(!fresh(CL?.time)){CL=null}
+ }finally{
+  cloudChecked=true;loadingClouds=false
+  cloudShow();satLine();refreshTap()
  }
- cloudInfo={fail:true};satLine();return false
 }
-// smooth cloud amount at a point (bilinear between the ~1-2 km satellite cells)
-function cloudRaw(lat,lon){
- if(!CL)return null
- const fx=wx(lon,CL.z)-CL.X0-.5,fy=wy(lat,CL.z)-CL.Y0-.5,x=Math.floor(fx),y=Math.floor(fy),tx=fx-x,ty=fy-y
- const g=(i,j)=>CL.a[clamp(j,0,CL.h-1)*CL.w+clamp(i,0,CL.w-1)]
- return (g(x,y)*(1-tx)+g(x+1,y)*tx)*(1-ty)+(g(x,y+1)*(1-tx)+g(x+1,y+1)*tx)*ty
+function cloudAt(lat,lon){
+ if(!CL||!fresh(CL.time)||!nearNow())return null
+ const v=sample(CL,wx(lon,CL.z)-CL.X0-.5,wy(lat,CL.z)-CL.Y0-.5)
+ return Number.isFinite(v)?v:null
 }
-const cloudAt=(lat,lon)=>Math.abs(hour-nowHour())<.75?cloudRaw(lat,lon):null
-let shadowCanvas=null,shadowKey=''
+// Render a continuous, geographically aligned surface. Texture and shading
+// affect appearance only, never the satellite samples or the city estimate.
+// Fixed noise in world pixels adds soft detail without shifting the observed mask.
+function texture(x,y){
+ const hash=(i,j)=>{
+  let h=Math.imul(i,374761393)+Math.imul(j,668265263)
+  h=Math.imul(h^(h>>>13),1274126177)
+  return (h^(h>>>16))/2147483648
+ }
+ const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j
+ const t=u*u*(3-2*u),s=v*v*(3-2*v)
+ return (1-s)*((1-t)*hash(i,j)+t*hash(i+1,j))+s*((1-t)*hash(i,j+1)+t*hash(i+1,j+1))
+}
 function buildClouds(){
- if(!CL||!ready||!map.getSource('cloud3d'))return
- // blocks ~330 m wide over the area the camera can see
- const VB=[B.w-.06,B.s-.05,B.e+.06,B.n+.05],step=.003,feats=[]
- for(let lat=VB[1];lat<VB[3];lat+=step)for(let lon=VB[0];lon<VB[2];lon+=step){
-  const a=cloudRaw(lat+step/2,lon+step/2);if(a==null||a<.14)continue
-  feats.push({type:'Feature',properties:{a:+a.toFixed(2)},geometry:{type:'Polygon',coordinates:[[[lon,lat],[lon+step,lat],[lon+step,lat+step],[lon,lat+step],[lon,lat]]]}})
+ const S=CL.day?10:20,canvas=document.createElement('canvas')
+ const w=canvas.width=CL.w*S,h=canvas.height=CL.h*S
+ const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h),rgba=img.data
+ const az=CL.sun.az*Math.PI/180,sx=Math.sin(az)*.45,sy=-Math.cos(az)*.45
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const x=(i+.5)/S-.5,y=(j+.5)/S-.5,k=4*(j*w+i)
+  const a=sample(CL,x,y)
+  if(!(a>0))continue
+  const edge=clamp(Math.min(x,y,CL.w-1-x,CL.h-1-y)/3,0,1)
+  const lit=sample(CL,x-sx,y-sy)-sample(CL,x+sx,y+sy)
+  const u=(CL.X0*S+i)/9,v=(CL.Y0*S+j)/9
+  const relief=texture(u,v)*.13+texture(2*u,2*v)*.08+texture(4*u,4*v)*.04
+  const light=clamp(.42+a*.36+(lit||0)*.8+relief,0,1)
+  rgba[k]=165+90*light;rgba[k+1]=184+71*light;rgba[k+2]=204+51*light
+  rgba[k+3]=255*edge*a
  }
- map.getSource('cloud3d').setData({type:'FeatureCollection',features:feats});L.cloudBlocks=feats.length
- // shadow image: the same cloud field, dark and smooth
- const small=document.createElement('canvas');small.width=CL.w;small.height=CL.h
- const sg=small.getContext('2d'),im=sg.createImageData(CL.w,CL.h)
- for(let i=0;i<CL.a.length;i++){im.data[i*4]=18;im.data[i*4+1]=34;im.data[i*4+2]=44;im.data[i*4+3]=Math.round(255*clamp(CL.a[i]*1.2,0,1))}
- sg.putImageData(im,0,0)
- const S=8,c=document.createElement('canvas');c.width=CL.w*S;c.height=CL.h*S
- const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(small,0,0,c.width,c.height)
- shadowCanvas=c;shadowKey=''
-}
-function shadow(s){
- if(!CL||!shadowCanvas||!ready||!map.getSource('cshade'))return
- // shift the shadow away from the sun: offset = cloud height / tan(sun elevation), capped at 6 km
- const d=Math.min(6000,1700/Math.tan(Math.max(s.el,1)*Math.PI/180)),az=s.az*Math.PI/180
- const dx=-Math.sin(az)*d/(111320*Math.cos(18.78*Math.PI/180)),dy=-Math.cos(az)*d/110574,key=dx.toFixed(3)+dy.toFixed(3)
- if(key!==shadowKey){shadowKey=key;map.getSource('cshade').updateImage({url:shadowCanvas.toDataURL(),coordinates:CL.corners.map(([x,y])=>[x+dx,y+dy])})}
+ ctx.putImageData(img,0,0)
+ map.getSource('clouds').updateImage({url:canvas.toDataURL(),coordinates:CL.corners})
+ if(CL.sun.el<=0)return
+ // Illustrative 1.7 km cloud base. Project away from the sun at capture time.
+ const d=Math.min(6000,1700/Math.tan(CL.sun.el*Math.PI/180))
+ const dx=-Math.sin(az)*d/(111320*Math.cos(LAT*Math.PI/180)),dy=-Math.cos(az)*d/110574
+ ctx.globalCompositeOperation='source-in';ctx.fillStyle='#142b41';ctx.fillRect(0,0,w,h)
+ map.getSource('cshade').updateImage({url:canvas.toDataURL(),coordinates:CL.corners.map(([x,y])=>[x+dx,y+dy])})
 }
 function cloudShow(){
- if(!ready||!map.getLayer('cloud3d'))return
- const near=Math.abs(hour-nowHour())<.75,show=!!(L.on&&cloudOn&&near&&CL&&!cloudInfo?.fail),day=sunAt(hour).el>0
- if((map.getLayoutProperty('cloud3d','visibility')==='visible')!==show)map.setLayoutProperty('cloud3d','visibility',show?'visible':'none')
- map.setPaintProperty('cshade','raster-opacity',show&&day?.3:0)
- $('t-cloud').title=near?'เมฆจริงจากดาวเทียม Himawari ล่าสุด':'เมฆจริงแสดงเฉพาะเวลาปัจจุบัน'
+ if(!ready||!map.getLayer('clouds'))return
+ const show=L.on&&cloudOn&&nearNow()&&fresh(CL?.time)
+ toggle('t-cloud',show)
+ map.setPaintProperty('clouds','raster-opacity',show?.68:0)
+ map.setPaintProperty('cshade','raster-opacity',show&&CL.sun.el>0?.23:0)
+ $('t-cloud').title=nearNow()?'เมฆโดยประมาณจาก Himawari':'แสดงเมฆเฉพาะเวลาปัจจุบัน'
 }
-$('t-cloud').onclick=()=>{cloudOn=!cloudOn;toggle('t-cloud',cloudOn);if(cloudOn&&Math.abs(hour-nowHour())>=.75){follow=true;glideTo(nowHour())}cloudShow()}
+$('t-cloud').onclick=()=>{cloudOn=!nearNow()||!cloudOn;if(cloudOn&&!nearNow()){follow=true;glideTo(nowHour())}cloudShow()}
 
 // ---------- VIIRS (NOAA-20) daily land surface temperature ----------
 const LSTMAP='3eff6f:-4.45,42ff67:-3.85,45ff5e:-3.25,49ff56:-2.65,4dff4d:-2.05,50ff45:-1.45,54ff3c:-0.85,57ff34:-0.25,5bff2b:0.35,5fff23:0.95,62ff1a:1.55,66ff12:2.15,6aff09:2.75,6dff01:3.35,71ff00:3.95,75ff00:4.55,78ff00:5.15,7cff00:5.75,80ff00:6.35,83ff00:6.95,87ff00:7.55,8aff00:8.15,8eff00:8.75,92ff00:9.35,95ff00:9.95,99ff00:10.55,9dff00:11.15,a0ff00:11.75,a4ff00:12.35,a8ff00:12.95,abff00:13.55,afff00:14.15,b3ff00:14.75,b6ff00:15.35,baff00:15.95,bdff00:16.55,c5ff00:17.15,c8ff00:17.75,ccff00:18.35,d0ff00:18.95,d3ff00:19.55,d7ff00:20.15,dbff00:20.75,deff00:21.35,e2ff00:21.95,e6ff00:22.55,e9ff00:23.15,edff00:23.75,f0ff00:24.35,f4ff00:24.95,f8ff00:25.55,fbff00:26.15,ffff00:26.75,fffd00:27.35,fffa00:27.95,fff700:28.55,fff400:29.15,fff100:29.75,ffee00:30.35,ffeb00:30.95,ffe800:31.55,ffe500:32.15,ffe200:32.75,ffdf00:33.35,ffdc00:33.95,ffd900:34.55,ffd600:35.15,ffd300:35.75,ffd000:36.35,ffcd00:36.95,ffca00:37.55,ffc700:38.15,ffc400:38.75,ffc100:39.35,ffbe00:39.95,ffbb00:40.55,ffb800:41.15,ffb500:41.75,ffb200:42.35,ffaf00:42.95,ffac00:43.55,ffa900:44.15,ffa600:44.75,ffa300:45.35,ffa000:45.95,ff9d00:46.55,ff9700:47.15,ff9400:47.75,ff9100:48.35,ff8e00:48.95,ff8b00:49.55,ff8800:50.15,ff8500:50.75,ff8200:51.35,ff7f00:51.95,ff7c00:52.55,ff7900:53.15,ff7600:53.75,ff7300:54.35,ff7000:54.95,ff6d00:55.55,ff6a00:56.15,ff6700:56.75,ff6400:57.35,ff6100:57.95,ff5e00:58.55,ff5b00:59.15,ff5800:59.75,ff5500:60.35,ff5200:60.95,ff4f00:61.55,ff4c00:62.15,ff4900:62.75,ff4600:63.35,ff4300:63.95,ff4000:64.55,ff3d00:65.15,ff3a00:65.75,ff3700:66.35,ff3400:66.95,ff3100:67.55,ff2e00:68.15,ff2b00:68.75,ff2800:69.35,ff2500:69.95,ff2200:70.55,ff1f00:71.15,ff1c00:71.75,ff1900:72.35,ff1600:72.95,ff1300:73.55,ff1000:74.15,ff0d00:74.75,ff0a00:75.35,ff0700:75.95,ff0400:76.55'
@@ -467,8 +536,8 @@ function satLine(){
   t='ดาวเทียม VIIRS วัดจริง '+thDate(SAT.date)+' ~13:30 น.: ค่ากลาง <b>'+SAT.med.toFixed(0)+'°C</b> ('+SAT.lo.toFixed(0)+'–'+SAT.hi.toFixed(0)+') ช่อง 1 กม.'
   if(OM&&SAT.date===OM.date){const s=estimate(cityAt(13.5),false);if(s)t+=' · ค่าประมาณของเรา 13:30 = '+s.med.toFixed(0)+'°C'}
  }else t=SAT?.fail?'ภาพดาวเทียมวัดความร้อน 5 วันล่าสุดมีเมฆบังหรือโหลดไม่ได้':'กำลังค้นภาพดาวเทียมวัดความร้อนล่าสุด…'
- if(cloudInfo&&!cloudInfo.fail)t+='<br>เมฆ Himawari '+hhmm((cloudInfo.time/36e5+TZ)%24)+' น.: ปกคลุมเมือง <b>'+Math.round(cloudInfo.frac*100)+'%</b>'+(cloudInfo.day?'':' (อินฟราเรดกลางคืน)')
- else if(cloudInfo?.fail)t+='<br>ภาพเมฆ Himawari โหลดไม่ได้ในขณะนี้'
+ if(fresh(CL?.time))t+='<br>Himawari '+hhmm((CL.time/36e5+TZ)%24)+' น. · '+(CL.combined?'แสงและอินฟราเรด':CL.day?'แสงที่มองเห็น':'อินฟราเรด')+' · พบสัญญาณเมฆราว <b>'+Math.round(CL.frac*100)+'%</b> ของพื้นที่'
+ else if(cloudChecked)t+='<br>ไม่มีภาพเมฆที่ใช้ได้ในช่วงชั่วโมงล่าสุด'
  el.innerHTML=t
 }
 function satShow(){
@@ -500,7 +569,7 @@ $('lplay').onclick=()=>{
 const head=document.querySelector('#now .wx-head')
 const setOpen=o=>{$('now').classList.toggle('closed',!o);head.setAttribute('aria-expanded',o)}
 head.onclick=()=>setOpen($('now').classList.contains('closed'))
-if(innerWidth<900)setOpen(false)
+setOpen(false)
 L.open=setOpen
 
 // ---------- enter / leave live mode ----------
@@ -514,7 +583,7 @@ L.enter=()=>{
  firstGround=true;hotKey='';bldKey='';lightKey='';follow=true;hour=nowHour();slider.value=hour
  window.HeatScout?.visible?.(true)
  windBtn(windOn);toggle('t-cloud',cloudOn);satShow()
- if(!OM||Date.now()-omAt>6e5)refresh(true);else{chartData();draw(true)}
+ if(!OM||Date.now()-omAt>6e5)refresh(true);else{chartData();draw(true);if(!fresh(CL?.time))loadClouds()}
 }
 L.exit=()=>{
  if(!L.on)return
@@ -525,7 +594,7 @@ L.exit=()=>{
  cloudShow();satShow();ground.set(base)
  window.HeatScout?.visible?.(false)
 }
-window.showScout=()=>{if(!L.on)document.querySelector('.modes .lv-mode')?.click();setTimeout(()=>$('hs-h')?.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}),300)}
+window.showScout=()=>{setExplorer(true);if(!L.on)document.querySelector('.modes .lv-mode')?.click();setTimeout(()=>$('hs-h')?.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}),300)}
 
 // ---------- refresh ----------
 async function refresh(first){
@@ -537,5 +606,5 @@ async function refresh(first){
  loadClouds()
 }
 setInterval(()=>{if(L.on&&!document.hidden)refresh(false)},6e5)
-setInterval(()=>{if(!L.on)return;if(OM&&OM.date!==todayLocal())return refresh(false);if(follow&&!busy())setHour(nowHour());else{clock();chartCursor()}},6e4)
+setInterval(()=>{if(!L.on)return;cloudShow();satLine();if(OM&&OM.date!==todayLocal())return refresh(false);if(follow&&!busy())setHour(nowHour());else{clock();chartCursor()}},6e4)
 })()

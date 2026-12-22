@@ -94,7 +94,7 @@ function setup(){
   const p=pts[e.features[0].properties.i];if(!p)return
   popup?.remove()
   popup=new maplibregl.Popup({className:'tap',offset:12,maxWidth:'none',focusAfterOpen:false}).setLngLat([p.lon,p.lat]).setHTML(
-   '<div class="tp-head"><small>HeatScout · '+esc(p.device)+(p.time?' · '+esc(fmtT(p.time)):'')+'</small>'+
+   placeHeading(p.lat,p.lon)+'<div class="tp-head"><small>HeatScout · '+esc(p.device)+(p.time?' · '+esc(fmtT(p.time)):'')+'</small>'+
    '<b class="tp-num '+(p.g>0?'hot':'cool')+'">'+fmtD(p.g)+'</b><span>ภาคสนาม เทียบค่ากลางของรอบวัด'+(p.demo?' · ข้อมูลจำลอง':'')+'</span></div>'+
    '<div class="tp-grid"><div><small>อากาศ</small><b>'+fmtC(p.air_c)+'</b></div><div><small>ความชื้น</small><b>'+(p.rh==null?'–':p.rh.toFixed(0)+'%')+'</b></div>'+
    '<div><small>พื้นผิว</small><b>'+fmtC(p.surface_c)+'</b></div><div><small>ดาวเทียม ณ จุดนี้</small><b>'+fmtD(p.s)+'</b></div></div>').addTo(map)

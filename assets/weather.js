@@ -13,7 +13,7 @@ const aodName=a=>a==null?'':a<.3?'อากาศค่อนข้างใส'
 const svgI=n=>lucide.createElement(lucide.icons[n]).outerHTML
 let WX=null,j=0,shown={}
 const card=document.createElement('div');card.id='wx';card.className='wx'
-card.innerHTML='<button class="wx-head" aria-expanded="true" aria-controls="wx-body">'+svgI('CloudSun')+'<span><b>อากาศช่วงถ่ายภาพ</b><small id="wx-when">มี.ค.–พ.ค. · 11:00 น.</small><small id="wx-sum"></small></span>'+svgI('ChevronDown')+'</button>'+
+card.innerHTML='<button class="wx-head" aria-label="อากาศช่วงถ่ายภาพ" aria-expanded="true" aria-controls="wx-body">'+svgI('CloudSun')+'<span><b>อากาศช่วงถ่ายภาพ</b><small id="wx-when">มี.ค.–พ.ค. · 11:00 น.</small><small id="wx-sum"></small></span>'+svgI('ChevronDown')+'</button>'+
  '<div class="wx-body" id="wx-body"><div class="wx-grid">'+
  '<div><small>อุณหภูมิอากาศ</small><b><span data-k="t" data-d="1">–</span>°C</b></div>'+
  '<div><small>ความชื้นสัมพัทธ์</small><b><span data-k="rh">–</span>%</b></div>'+
@@ -27,7 +27,7 @@ sec.append(card)
 const head=card.querySelector('.wx-head')
 const setOpen=o=>{card.classList.toggle('closed',!o);head.setAttribute('aria-expanded',o)}
 head.onclick=()=>setOpen(card.classList.contains('closed'))
-if(innerWidth<900)setOpen(false)
+setOpen(false)
 
 // numbers count from the old value to the new one
 function num(el,to){

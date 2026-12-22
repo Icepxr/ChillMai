@@ -161,6 +161,21 @@ const nav=[...document.querySelectorAll('nav button')],cats=[...$('cats').childr
 let pins=[],focusPins=[]
 const clearFocus=()=>{focusPins.forEach(m=>m.remove());focusPins=[];map.getSource('focus')?.setData(empty)}
 const isLive=()=>!!(window.LIVE&&LIVE.on)
+function setExplorer(open){
+ $('explorer').hidden=!open
+ $('explore-toggle').setAttribute('aria-expanded',open)
+ map.resize()
+}
+$('explore-toggle').onclick=()=>{
+ const open=$('explorer').hidden
+ if(open)show('browse')
+ setExplorer(open)
+ if(open)(isLive()?$('explore-close'):$('q')).focus()
+}
+$('explore-close').onclick=()=>{
+ setExplorer(false)
+ $('explore-toggle').focus()
+}
 function show(id){
  if(isLive()&&(id==='browse'||id==='detail'))id='live'
  for(const el of document.querySelectorAll('article'))el.hidden=el.id!==id
@@ -181,7 +196,10 @@ function marker(p,active=false){
  pinTitle(el,p);el.innerHTML=pinHTML(p,active)
  el.onclick=e=>{e.stopPropagation();isLive()?LIVE.place(p):detail(p)}
  const m=new maplibregl.Marker({element:el}).setLngLat(ll(p)).addTo(map)
- if(active)el.style.zIndex=5
+ if(active){
+  el.style.zIndex=5
+  el.append(Object.assign(document.createElement('span'),{className:'pin-name',textContent:p[0]}))
+ }
  return m
 }
 // Pins are kept between redraws: which pins show depends only on the view (fixed priority order),
@@ -231,6 +249,7 @@ function fit(animate=true){
 }
 function detail(p,move=true){
  selected=p;show('detail')
+ if(move)setExplorer(true)
  if(move)camera({center:ll(p),zoom:16,pitch:is3d?58:0})
  map.getSource('focus')?.setData(circle(ll(p)))
  focusPins.push(marker(p,true))
@@ -305,7 +324,24 @@ cats.forEach((b,i)=>b.onclick=()=>{category=i-1;cats.forEach(el=>el.classList.to
 $('area').onchange=()=>{$('q').value='';show('browse');fit();draw()}
 $('home').onclick=()=>{show('browse');fit();draw()}
 $('opacity').oninput=e=>{base=e.target.value/100;if(ready)ground.set(base)}
-$('layers').onclick=()=>$('panel').hidden=!$('panel').hidden
+function setLayers(open){
+ $('panel').hidden=!open
+ $('layers').setAttribute('aria-expanded',open)
+}
+$('layers').onclick=()=>setLayers($('panel').hidden)
+function closeCards(){
+ setLayers(false)
+ document.querySelectorAll('.wx:not(.closed) .wx-head').forEach(head=>head.click())
+}
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('.wx,#panel,#layers'))closeCards()
+})
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return
+ if(more.open){more.open=false;more.querySelector('summary').focus();return}
+ if(!$('panel').hidden||document.querySelector('.wx:not(.closed)'))closeCards()
+ else if(!$('explorer').hidden)$('explore-close').click()
+})
 $('pins').onchange=plot
 $('roads').onchange=e=>{for(const id of ['road','road-case','path','rail','water','water-line'])map.setLayoutProperty(id,'visibility',e.target.checked?'visible':'none')}
 $('height').oninput=e=>{exaggerate=+e.target.value;$('heightv').textContent=exaggerate;if(ready)map.setPaintProperty('bld','fill-extrusion-height',['*',['get','h'],exaggerate])}
@@ -328,15 +364,24 @@ function set3d(on,move=true){
 $('b3d').onclick=()=>set3d(!is3d)
 $('list').before(Object.assign(document.createElement('small'),{id:'key'}))
 const modeBtns=[...document.querySelectorAll('.modes button')]
+const more=$('more')
+document.addEventListener('click',e=>{if(!more.contains(e.target)||e.target.closest('a'))more.open=false})
+function selectMode(button){
+ for(const el of modeBtns){
+  el.classList.toggle('on',el===button)
+  el.setAttribute('aria-pressed',el===button)
+ }
+}
+selectMode(modeBtns.find(b=>b.classList.contains('on')))
 const setHash=h=>{if(location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h)}
 modeBtns.forEach(b=>b.onclick=()=>{
- if(b.dataset.m==='live'){if(!isLive()&&window.LIVE){stop();modeBtns.forEach(el=>el.classList.toggle('on',el===b));setHash('#live');LIVE.enter()}return}
+ if(b.dataset.m==='live'){if(!isLive()&&window.LIVE){stop();selectMode(b);setHash('#live');LIVE.enter()}return}
  const i=+b.dataset.m,wasLive=isLive()
  if(!wasLive&&i===mode)return
  if(wasLive){LIVE.exit();setHash('');shownMode=-1;shownYear=period}
  mode=i
  if(i)preload(i,ALL) // the other years of this layer load in the background for the slider
- modeBtns.forEach(el=>el.classList.toggle('on',el===b))
+ selectMode(b)
  legend()
  if(wasLive){show('browse');change(period)} // fades the year's image back in and sets the building colours
  else if(ready)ground.go(groundUrl(i,period),()=>tweenBuildings(period))
@@ -373,6 +418,19 @@ const tapMark=new maplibregl.Marker({element:tapDot})
 popup.on('close',()=>tapMark.remove())
 const meter=v=>v==null?'':'<div class="tp-meter" aria-hidden="true"><i style="left:'+(Math.max(-5,Math.min(5,v))*10+50)+'%"></i></div>'
 const tone=v=>v==null?'':v>=2?'ร้อนกว่าเมืองชัดเจน':v>=.5?'อุ่นกว่าค่ากลางเล็กน้อย':v<=-.5?'เย็นกว่าค่ากลางของเมือง':'ใกล้ค่ากลางของเมือง'
+// Exact pins retain their own name. For arbitrary taps, label proximity
+// explicitly and stay within the same 150 m radius used by the heat analysis.
+function placeHeading(lat,lng,place){
+ if(place)return '<div class="tp-place">'+name(place)+'</div>'
+ let nearest=null,distance=150
+ for(const p of places){
+  const d=Math.hypot((p[2]-lat)*110700,(p[3]-lng)*105400)
+  if(d<=distance){nearest=p;distance=d}
+ }
+ if(!nearest)return ''
+ const prefix=distance<1?'':'ใกล้'
+ return '<div class="tp-place">'+prefix+name(nearest)+'</div>'
+}
 // name of the nearest named road within ~14 px of a tap (OpenStreetMap), for the popup heading
 function roadNear(pt){
  if(!map.getLayer('road'))return null
@@ -389,7 +447,7 @@ map.on('click',async e=>{
  const b=f?.properties,ba=b&&b['a'+period]!=null?b['a'+period]/10:null
  if(!s&&!b){popup.remove();return}
  const cls=v=>v==null?'':v>0?'hot':'cool'
- let html=''
+ let html=placeHeading(e.lngLat.lat,e.lngLat.lng)
  const rn=roadNear(e.point)
  if(s)html+='<div class="tp-head"><small>'+(rn?rn+' · ':'')+'รัศมี 150 ม. · 2013–2025</small><b class="tp-num '+cls(s.anom)+'">'+fmt(s.anom)+'</b><span>'+tone(s.anom)+'</span>'+meter(s.anom)+'</div>'+
   '<div class="tp-grid">'+[['อาคารปกคลุม',s.bld.toFixed(0)+'%'],['สูงเฉลี่ย',s.h.toFixed(1)+' ม.'],['ความเขียว',s.ndvi==null?'–':s.ndvi.toFixed(2)],['ผิวน้ำ',s.water.toFixed(0)+'%']].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'

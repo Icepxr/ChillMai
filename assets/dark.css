@@ -37,7 +37,7 @@ html.dark .heading{background:linear-gradient(135deg,#162a2b 0,#0f2228 70%);bord
 html.dark .heading img{mix-blend-mode:normal}
 html.dark nav{background:#0f2228;border-bottom-color:var(--cm-line)}
 html.dark nav button.on,html.dark nav button:hover{color:var(--cm-teal-deep);background:none}
-html.dark .brand{background:#fff;border-radius:12px;padding:2px 8px}
+html.dark .brand{filter:invert(1) hue-rotate(180deg) saturate(1.3) brightness(1.18);mix-blend-mode:screen}
 html.dark #search{background:#132b31;border-color:var(--cm-line)}
 html.dark #search:focus-within{background:#163238}
 html.dark #cats button{border-color:var(--cm-line)}

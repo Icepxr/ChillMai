@@ -1,0 +1,117 @@
+/* Keep the map and the explorer in separate, resizable tracks. */
+main{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:calc(100dvh - 66px)}
+section{grid-area:1/2;container-type:size;height:auto;min-height:0}
+aside{grid-area:1/1;width:min(370px,38vw);height:auto;min-height:0;box-shadow:4px 0 14px #20333219}
+#explore-close{order:1;margin-left:auto;border-radius:50%;padding:9px;flex:none}
+#explore-toggle{margin-right:auto;border-radius:24px;background:var(--cm-mint);color:var(--cm-teal-deep);padding:9px 18px}
+#explore-toggle span{display:inline;white-space:nowrap;padding:0;border:none;color:inherit}
+#explore-toggle[aria-expanded=true]{background:var(--cm-teal);color:white}
+body:not(.live) #explore-toggle .live-label,body.live #explore-toggle .places-label{display:none}
+#q{font-size:16px}
+footer{left:50%;transform:translateX(-50%);width:min(540px,100% - 32px);bottom:16px}
+.legend{bottom:16px}
+.maplibregl-ctrl-bottom-right{bottom:6px}
+.wx{top:18px;right:64px;bottom:auto;max-height:calc(100% - 36px);overflow:auto}
+.wx.closed{width:auto}
+.wx.closed .wx-body{display:none}
+.wx.closed #wx-when,.wx.closed #now-when{display:none}
+.wx.closed #wx-sum,.wx.closed #lv-sum{display:block!important}
+.wx-head:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+#panel{max-height:calc(100% - 86px);overflow:auto}
+@container (max-width:1120px){
+ #panel{top:74px}
+ .legend{bottom:112px}
+}
+@media(max-width:900px){
+ main{height:calc(100dvh - 54px);grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto}
+ section{grid-area:1/1}
+ aside{grid-area:2/1;width:100%;height:42dvh;border-radius:18px 18px 0 0}
+ header{gap:6px;padding:0 8px}
+ .brand{margin:0;width:92px}
+ #explore-toggle{padding:8px 10px;gap:5px;font-size:13px}
+}
+
+@media(max-width:385px){
+ #explore-toggle .extra-label{display:none}
+ .brand{width:72px}
+ header{gap:3px;padding:0 4px}
+ #explore-toggle{padding:8px 6px}
+}
+@container (max-width:720px){
+ .tools{top:10px;left:10px;gap:0}
+ .tools button,.tools select{padding:7px 9px;font-size:13px}
+ .wx{top:10px;right:10px;bottom:auto}
+ .wx.closed{width:42px;border-radius:50%}
+ .wx.closed .wx-head{display:grid;place-items:center;padding:0;height:40px;grid-template-columns:1fr}
+ .wx.closed .wx-head span,.wx.closed .wx-head>svg:last-child{display:none}
+ .maplibregl-ctrl-top-right{right:2px;top:62px}
+ .maplibregl-ctrl-bottom-right{bottom:60px}
+ footer{bottom:10px;width:calc(100% - 20px);padding:5px 8px}
+ footer small,.maplibregl-ctrl-scale{display:none}
+ .legend{bottom:72px;left:10px;max-width:none;padding:5px 10px}
+ #panel{top:61px;left:10px;max-height:calc(100% - 72px)}
+}
+@container (max-width:370px){
+ .tools select{max-width:110px}
+}
+@container (max-height:480px){
+ .maplibregl-ctrl-top-right{top:96px;right:0}
+ .legend{bottom:72px}
+ footer small{display:none}
+}
+@container (max-height:360px){
+ .legend{bottom:68px;padding:3px 8px}
+ .legend b{font-size:10px}
+ .legend div{height:5px;margin:2px 0}
+ .maplibregl-ctrl-top-right{display:none}
+}
+@media(max-width:900px) and (orientation:landscape) and (min-width:660px){
+ main{grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ section{grid-area:1/2}
+ aside{grid-area:1/1;width:min(340px,47vw);height:auto;border-radius:0}
+}
+
+/* Primary map modes stay in the header. Reports and downloads share one menu. */
+header{gap:12px;padding-inline:18px}
+header .brand{width:126px;height:54px}
+header .modes{position:static;transform:none;margin:0 auto 0 0;background:var(--cm-mint)!important;box-shadow:none!important;border:none!important;padding:4px;border-radius:16px}
+header .modes button{gap:6px;padding:7px 14px;font-size:14px;border-radius:12px;min-height:36px}
+header .modes button.on{box-shadow:0 2px 5px #003b4933}
+header .modes svg{width:16px;height:16px}
+#explore-toggle{border-radius:14px}
+body.live #explore-toggle svg{display:none}
+body.live .live-label:before{content:'☀';margin-right:6px}
+#more{position:relative;order:2}
+#more summary{display:grid;place-items:center;cursor:pointer;list-style:none;color:var(--cm-teal-deep);width:38px;height:38px;border-radius:12px}
+#more summary::-webkit-details-marker{display:none}
+#more[open] summary,#more summary:hover{background:var(--cm-mint)}
+#more div{position:absolute;right:0;top:calc(100% + 10px);width:230px;padding:7px;background:var(--cm-card);backdrop-filter:blur(18px);border-radius:16px;box-shadow:var(--cm-shadow)}
+#more a{display:flex;gap:12px;padding:12px;font-size:14px;color:var(--cm-ink);background:transparent;box-shadow:none;border-radius:10px}
+#more a:hover,#more a:focus-visible{background:var(--cm-mint)}
+@media(max-width:960px){
+ header{gap:6px;padding-inline:10px}
+ header .brand{width:104px;height:46px}
+ header .modes button{padding-inline:9px}
+}
+@media(max-width:800px){
+ header{height:96px;flex-wrap:wrap;align-content:center;row-gap:0;padding:0 10px 6px}
+ header .modes{order:3;width:100%;padding:3px;border-radius:13px}
+ header .modes button{flex:auto;padding:4px;min-height:32px;font-size:13px;gap:5px;border-radius:10px}
+ header .modes svg{width:14px;height:14px}
+ main{height:calc(100dvh - 96px)}
+ #more{z-index:900}
+}
+@media(max-width:385px){
+ header .brand{width:88px}
+ header .modes button{font-size:12px;gap:3px}
+ header .modes svg{display:none}
+}
+.wx:not(.closed) .wx-body{max-height:none;overflow:visible}
+.wx:not(.closed) .wx-head{position:sticky;top:0;z-index:1;background:var(--cm-card)}
+
+.tp-place,.pin-name{font:650 15px/1.4 "IBM Plex Sans Thai",system-ui,sans-serif;color:var(--cm-ink);overflow-wrap:anywhere}
+.tp-place{padding-right:24px;margin-bottom:4px}
+.tp-place+.tp-head small{padding-right:0}
+.pin-name{position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(230px,65cqw);padding:5px 11px;background:var(--cm-card);border-radius:12px;box-shadow:var(--cm-shadow);pointer-events:none}
+.tap .maplibregl-popup-content{max-height:calc(100cqh - 135px);overflow-y:auto;overscroll-behavior:contain}
+body.live .tap .maplibregl-popup-content{max-height:max(110px,69cqh - 95px);background:var(--glass-strong)}
