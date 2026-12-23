@@ -1,6 +1,6 @@
 // CHILLMAI main map: 3D, weather-adjusted heat (MapLibre GL). Rewritten from Leaflet by Claude, Dec 2026.
 // Ground: assets/maps/adj10-<period>.png (30 m anomaly, smooth-resampled to 10 m). Buildings: data/heat3d/tiles (Google Open Buildings v3,
-// height = median of Open Buildings 2.5D 2020-2023). Terrain: data/heat3d/terrain (Copernicus GLO-30, terrain-RGB). Per-year weather card: assets/weather.js.
+// see city.js). Terrain: data/heat3d/terrain (Copernicus GLO-30, terrain-RGB). Per-year weather card: assets/weather.js.
 // Live wind, clouds, today's heat and HeatScout field data are the real-time mode, first mode button (assets/live.js, assets/heatscout.js).
 const $=id=>document.getElementById(id)
 const B={w:98.9365,s:18.749603448275863,e:99.02470168067227,n:18.8155}
@@ -12,7 +12,7 @@ const areas=[[[B.w,B.s],[B.e,B.n]],[[98.979,18.78],[98.995,18.797]],[[98.94,18.7
 const bearings=[-10,-18,-28,14]
 const inArea=(i,p)=>{const a=areas[i];return p[3]>=a[0][0]&&p[3]<=a[1][0]&&p[2]>=a[0][1]&&p[2]<=a[1][1]}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
-let is3d=true,exaggerate=1.5,ready=false
+let is3d=true,exaggerate=1,ready=false
 
 if(!window.maplibregl||(maplibregl.supported&&!maplibregl.supported({failIfMajorPerformanceCaveat:false}))){
  $('map').innerHTML='<p style="padding:24px">เบราว์เซอร์นี้แสดงแผนที่ 3 มิติไม่ได้ (ต้องเปิด WebGL) ลองเปิดด้วย Chrome, Safari หรือ Edge รุ่นใหม่</p>'
@@ -22,15 +22,9 @@ const map=new maplibregl.Map({container:'map',
  bounds:areas[0],fitBoundsOptions:{padding:20},pitch:50,bearing:bearings[0],maxPitch:70,
  maxBounds:[[B.w-.03,B.s-.025],[B.e+.03,B.n+.025]],dragRotate:true,
  pixelRatio:Math.min(devicePixelRatio||1,1.5),fadeDuration:150, // retina screens draw 1.5x instead of 2x: about 45% fewer pixels per frame
- attributionControl:{compact:true,customAttribution:'Landsat 8/9 (USGS) · Google Open Buildings 2.5D · Sentinel-2 · Copernicus DEM GLO-30 · ERA5-Land · CHIRPS · MODIS · Open-Meteo · NASA GIBS (Himawari-9, NOAA-20 VIIRS) · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}})
+ attributionControl:{compact:true,customAttribution:'Landsat 8/9 (USGS) · Google Open Buildings 2.5D · Overture Maps · Meta/WRI CHM · Sentinel-2 · Copernicus DEM GLO-30 · ERA5-Land · CHIRPS · MODIS · Open-Meteo · NASA GIBS (Himawari-9, NOAA-20 VIIRS) · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}})
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right')
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right')
-// building colour for year a blended toward year b by t (0..1); missing years fall back to the other year
-const bmix=(a,b,t)=>{const va=['coalesce',['get','a'+a],['get','a'+b]],vb=['coalesce',['get','a'+b],['get','a'+a]]
- return ['case',['any',['has','a'+a],['has','a'+b]],['interpolate',['linear'],['/',t<=0?va:t>=1?vb:['+',['*',va,1-t],['*',vb,t]],10],...STOPS],'#bcc2c9']}
-const bcolor=(j,m=mode)=>m?(document.documentElement.classList.contains('dark')?'#5d6b70':'#ece7dc'):bmix(j,j,1)
-// building opacity: fully opaque from zoom 14 lets MapLibre draw buildings in one pass instead of two
-const BOP=f=>['interpolate',['linear'],['zoom'],11,.75*f,14,f]
 const FADE=900,ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2
 const groundUrl=(m,j)=>m?'assets/maps/index'+m+'-'+j+'.png':'assets/maps/adj10-'+j+'.png'
 // preload every year's ground image so the fade starts without waiting for the network
@@ -38,7 +32,7 @@ const preloaded=new Set()
 function preload(m,years){for(const j of years){const u=groundUrl(m,j);if(!preloaded.has(u)){preloaded.add(u);Object.assign(new Image(),{src:u})}}}
 const ALL=[0,1,2,3,4,5,6,7,8,9,10]
 preload(0,ALL)
-let base=.82,bldTok=0,shownYear=0,shownMode=0,ground=null
+let base=.82,shownYear=0,shownMode=0,ground=null
 // Each image layer comes as a pair: the next image loads into the hidden one, then fades in on top.
 // Used for every change of ground data (year, heat / NDVI / NDBI).
 function fader(a,b,before,target){
@@ -85,7 +79,7 @@ function themeMap(){
  P('outline','line-color',d?'#8fe3d8':'#074e57')
  P('focus-fill','fill-color',d?'#e3eff0':'#153747');P('focus-line','line-color',d?'#e3eff0':'#153747')
  roadTheme(d)
- if(mode&&!isLive())recolor(bcolor(period))
+ City.dark=d;if(mode&&!isLive())City.plain(plainColor(),400)
 }
 document.addEventListener('cm:theme',themeMap)
 const empty={type:'FeatureCollection',features:[]}
@@ -96,7 +90,7 @@ map.on('load',()=>{
  map.addSource('dem',dem);map.addSource('shade',dem)
  map.addSource('roads',{type:'vector',tiles:[abs('data/heat3d/roads/')+'{z}/{x}/{y}.pbf'],minzoom:11,maxzoom:15,bounds:[98.9245,18.7396,99.0397,18.8255]})
  map.addSource('focus',{type:'geojson',data:empty})
- map.addSource('bld',{type:'vector',tiles:[abs('data/heat3d/tiles/')+'{z}/{x}/{y}.pbf'],minzoom:11,maxzoom:15,bounds:[B.w,B.s,B.e,B.n]})
+ map.addSource('ushade',{type:'raster',tiles:[abs('data/heat3d/shade/')+'{z}/{x}/{y}.webp'],tileSize:512,minzoom:14,maxzoom:16,bounds:[B.w,B.s,B.e,B.n]})
  map.addLayer({id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':.5,'hillshade-shadow-color':'#56707a','hillshade-highlight-color':'#fbfdf9','hillshade-accent-color':'#7f989c','hillshade-illumination-direction':315}})
  map.addLayer({id:'base',type:'raster',source:'base',paint:{'raster-fade-duration':0}})
  const fade={duration:reduce?0:FADE,delay:0}
@@ -112,21 +106,23 @@ map.on('load',()=>{
  map.addLayer({id:'path',type:'line',source:'roads','source-layer':'r',minzoom:15,filter:['==',['get','c'],6],paint:{'line-width':ROADW,'line-dasharray':[1.5,1.2]}})
  map.addLayer({id:'rail',type:'line',source:'roads','source-layer':'r',filter:['==',['get','c'],7],paint:{'line-color':'#4a5d63','line-width':['interpolate',['linear'],['zoom'],12,1,17,3],'line-dasharray':[2,2]}})
  roadTheme(isDarkUI())
+ // shade of buildings and trees at the usual satellite time (10:50, sun from the east-south-east), baked by scripts/city3d/shade.py
+ map.addLayer({id:'ushade',type:'raster',source:'ushade',minzoom:14,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],14,0,14.9,1],'raster-fade-duration':200}})
  map.addLayer({id:'focus-fill',type:'fill',source:'focus',paint:{'fill-color':'#153747','fill-opacity':.08}})
  map.addLayer({id:'focus-line',type:'line',source:'focus',paint:{'line-color':'#153747','line-width':2}})
- map.addLayer({id:'bld',type:'fill-extrusion',source:'bld','source-layer':'b',minzoom:11,
-  paint:{'fill-extrusion-color':bcolor(0),'fill-extrusion-height':['*',['get','h'],exaggerate],'fill-extrusion-opacity':BOP(1),'fill-extrusion-vertical-gradient':true}})
+ map.addLayer(City.layer);City.init(map)
  ground=fader('g1','g2','outline',()=>base)
  ready=true;themeMap();change(period);set3d(is3d,false);plot();window.onMapReady&&onMapReady();document.dispatchEvent(new Event('cm:ready'))
  document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show') // the (i) button opens the credits; open they cover the footer
 })
-// Adaptive quality: if the map draws slowly while it moves or fades (median frame > 28 ms over ~90 frames), drop to 1x resolution
-// and turn off the glass blur. Checked once per visit; most of the cost on slow laptops is GPU fill, not script.
-;(()=>{let dts=[],last=0,done=false
- const tick=()=>{if(done)return;const t=performance.now();if(last&&t-last<250)dts.push(t-last);last=t
-  if(dts.length>=90){done=true;dts.sort((a,b)=>a-b);const med=dts[dts.length>>1]
-   if(med>28){map.setPixelRatio(1);document.body.classList.add('lite');console.info('CHILLMAI: lighter drawing mode (median frame '+med.toFixed(0)+' ms)')}
-   map.off('render',tick)}}
+// Adaptive quality: while the map moves or fades, look at blocks of 60 frames. A block with a median above 24 ms (under ~42 fps) steps
+// quality down once: first fewer trees and no baked shade, then 1x resolution and no glass blur. It never steps back up during a visit.
+;(()=>{let dts=[],last=0,step=0
+ const tick=()=>{const t=performance.now();if(last&&t-last<250)dts.push(t-last);last=t
+  if(dts.length<60)return
+  dts.sort((a,b)=>a-b);const med=dts[dts.length>>1];dts=[];if(med<=24)return
+  if(++step===1){City.lite=true;greenery()}else{map.setPixelRatio(1);document.body.classList.add('lite');map.off('render',tick)}
+  console.info('CHILLMAI: lighter drawing step '+step+' (median frame '+med.toFixed(0)+' ms)')}
  map.on('render',tick);map.on('idle',()=>{last=0})})()
 map.on('error',e=>{const m=e&&e.error&&e.error.message||'';if(!/abort/i.test(m))console.warn('map',m)})
 
@@ -265,21 +261,12 @@ function compare(){
  if(cam)camera({...cam,pitch:is3d?45:0})
  for(const p of [a,b])focusPins.push(marker(p,true))
 }
-// Building colours change in ONE step, timed with the ground crossfade. Every change of a data-driven colour makes
-// MapLibre re-read all building tiles (~95k buildings), so the old 5-step blend cost 5 full reloads per switch.
-// On a mode switch the buildings dip in opacity while the new colours load, which reads as a fade.
-let dipT=0
-function recolor(expr,dip){
- ++bldTok;map.setPaintProperty('bld','fill-extrusion-color',expr)
- if(!dip||reduce)return
- clearTimeout(dipT);map.setPaintProperty('bld','fill-extrusion-opacity-transition',{duration:220,delay:0})
- map.setPaintProperty('bld','fill-extrusion-opacity',BOP(.45))
- dipT=setTimeout(()=>{map.setPaintProperty('bld','fill-extrusion-opacity-transition',{duration:450,delay:0});map.setPaintProperty('bld','fill-extrusion-opacity',BOP(1))},380)
-}
+// Building colours live in a texture on the GPU (assets/city.js), so they fade together with the ground at no cost.
+const plainColor=()=>isDarkUI()?'#5d6b70':'#ece7dc'
 function tweenBuildings(j){
  if(isLive())return
- const fromMode=shownMode;shownYear=j;shownMode=mode
- recolor(bcolor(j),fromMode!==mode)
+ shownYear=j;shownMode=mode;const d=reduce?0:FADE
+ mode?City.plain(plainColor(),d):City.year(j,d)
 }
 // year slider glides between steps instead of jumping
 let slideRaf=0
@@ -344,7 +331,12 @@ document.addEventListener('keydown',e=>{
 })
 $('pins').onchange=plot
 $('roads').onchange=e=>{for(const id of ['road','road-case','path','rail','water','water-line'])map.setLayoutProperty(id,'visibility',e.target.checked?'visible':'none')}
-$('height').oninput=e=>{exaggerate=+e.target.value;$('heightv').textContent=exaggerate;if(ready)map.setPaintProperty('bld','fill-extrusion-height',['*',['get','h'],exaggerate])}
+$('height').oninput=e=>{exaggerate=+e.target.value;$('heightv').textContent=exaggerate;City.height=exaggerate}
+// trees and shade can be switched off to see all of the ground colour
+let treesOn=true;try{treesOn=localStorage.getItem('cm-trees')!=='0'}catch(e){}
+const greenery=()=>{City.trees=treesOn&&is3d;if(ready)map.setLayoutProperty('ushade','visibility',treesOn&&!isLive()&&!City.lite?'visible':'none')}
+$('trees').checked=treesOn
+$('trees').onchange=e=>{treesOn=e.target.checked;try{localStorage.setItem('cm-trees',treesOn?'1':'0')}catch(_){}greenery()}
 // raised ground (Copernicus GLO-30). Switching terrain during a camera animation stalls MapLibre, so wait for the move to end.
 // Off by default: measured on a real laptop it roughly doubles the cost of every frame (render-to-texture + depth passes);
 // the hillshade still shows the hills. The choice is remembered (localStorage cm-relief).
@@ -353,12 +345,12 @@ $('relief').checked=relief
 $('relief').onchange=e=>{relief=e.target.checked;try{localStorage.setItem('cm-relief',relief?'1':'0')}catch(_){}if(ready)terrain()}
 function terrain(){
  if(map.isMoving())return map.once('moveend',terrain)
- const want=is3d&&relief;if(!!map.getTerrain()!==want)map.setTerrain(want?{source:'dem',exaggeration:1}:null)
+ const want=is3d&&relief;City.relief=want;if(!!map.getTerrain()!==want)map.setTerrain(want?{source:'dem',exaggeration:1}:null)
 }
 function set3d(on,move=true){
  is3d=on;$('b3d').classList.toggle('on',on);$('b3d').innerHTML='<i data-lucide="'+(on?'building-2':'map')+'"></i>'+(on?'3D':'2D');lucide.createIcons()
  $('b3d').title=on?'เปลี่ยนเป็นแผนที่แบนราบ 2D':'เปลี่ยนเป็น 3 มิติ'
- if(ready){map.setLayoutProperty('bld','visibility',on?'visible':'none');terrain()}
+ City.visible=on;greenery();if(ready)terrain()
  if(move)camera({pitch:on?55:0,bearing:on?map.getBearing()||bearings[$('area').selectedIndex]:0})
 }
 $('b3d').onclick=()=>set3d(!is3d)
@@ -380,7 +372,7 @@ modeBtns.forEach(b=>b.onclick=()=>{
  if(!wasLive&&location.hash==='#live')setHash('')
  if(!wasLive&&i===mode){selectMode(b);return}
  if(wasLive){LIVE.exit();setHash('');shownMode=-1;shownYear=period}
- mode=i
+ mode=i;greenery()
  if(i)preload(i,ALL) // the other years of this layer load in the background for the slider
  selectMode(b)
  legend()
@@ -416,7 +408,7 @@ function around(lat,lng,r=150){
 const popup=new maplibregl.Popup({closeButton:true,closeOnClick:true,maxWidth:'none',offset:18,className:'tap',focusAfterOpen:false})
 const tapDot=Object.assign(document.createElement('div'),{className:'tap-dot'})
 const tapMark=new maplibregl.Marker({element:tapDot})
-popup.on('close',()=>tapMark.remove())
+popup.on('close',()=>{tapMark.remove();City.selected=null})
 const meter=v=>v==null?'':'<div class="tp-meter" aria-hidden="true"><i style="left:'+(Math.max(-5,Math.min(5,v))*10+50)+'%"></i></div>'
 const tone=v=>v==null?'':v>=2?'ร้อนกว่าเมืองชัดเจน':v>=.5?'อุ่นกว่าค่ากลางเล็กน้อย':v<=-.5?'เย็นกว่าค่ากลางของเมือง':'ใกล้ค่ากลางของเมือง'
 // Exact pins retain their own name. For arbitrary taps, label proximity
@@ -444,25 +436,26 @@ map.on('click',async e=>{
  if(isLive())return LIVE.tap(e)
  await gridReady
  const s=around(e.lngLat.lat,e.lngLat.lng)
- const f=ready&&is3d&&map.getLayer('bld')?map.queryRenderedFeatures(e.point,{layers:['bld']})[0]:null
- const b=f?.properties,ba=b&&b['a'+period]!=null?b['a'+period]/10:null
+ const b=is3d?City.pick(e.point):null,ba=b?b.a(period):null
+ City.selected=b?.id
  if(!s&&!b){popup.remove();return}
  const cls=v=>v==null?'':v>0?'hot':'cool'
  let html=placeHeading(e.lngLat.lat,e.lngLat.lng)
  const rn=roadNear(e.point)
  if(s)html+='<div class="tp-head"><small>'+(rn?rn+' · ':'')+'รัศมี 150 ม. · 2013–2025</small><b class="tp-num '+cls(s.anom)+'">'+fmt(s.anom)+'</b><span>'+tone(s.anom)+'</span>'+meter(s.anom)+'</div>'+
   '<div class="tp-grid">'+[['อาคารปกคลุม',s.bld.toFixed(0)+'%'],['สูงเฉลี่ย',s.h.toFixed(1)+' ม.'],['ความเขียว',s.ndvi==null?'–':s.ndvi.toFixed(2)],['ผิวน้ำ',s.water.toFixed(0)+'%']].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'
- if(b)html+='<div class="tp-bld">'+lucide.createElement(lucide.icons.Building2).outerHTML+'<span>อาคารนี้<small>สูง ~'+(+b.h).toFixed(0)+' ม. · '+$('period').textContent+'</small></span><b class="'+cls(ba)+'">'+fmt(ba)+'</b></div>'
+ if(b)html+='<div class="tp-bld">'+lucide.createElement(lucide.icons.Building2).outerHTML+'<span>'+(b.name?escapeName(b.name):'อาคารนี้')+'<small>สูง ~'+b.h.toFixed(0)+' ม.'+(b.floors?' · '+b.floors+' ชั้น':'')+' · '+$('period').textContent+'</small></span><b class="'+cls(ba)+'">'+fmt(ba)+'</b></div>'
  tapMark.setLngLat(e.lngLat).addTo(map)
  popup.setLngLat(e.lngLat).setHTML(html).addTo(map)
 })
-map.on('mousemove','bld',()=>map.getCanvas().style.cursor='pointer')
-map.on('mouseleave','bld',()=>map.getCanvas().style.cursor='')
+// pointer cursor over buildings, checked at most every 80 ms and never while the map moves
+let hoverT=0
+if(matchMedia('(hover:hover)').matches)map.on('mousemove',e=>{const n=performance.now();if(n-hoverT<80||map.isMoving())return;hoverT=n;map.getCanvas().style.cursor=is3d&&City.pick(e.point)?'pointer':''})
 document.addEventListener('keydown',e=>{if(e.key==='Escape')popup.remove()})
 
 function structure(p){
  const x=p[19];if(!x)return ''
- const t=x.t[period],why=x.w>=20?'มีผิวน้ำช่วยให้เย็น':x.g>=0.45?'ต้นไม้หนาแน่นช่วยลดความร้อน':x.b>=40&&x.h<7?'อาคารเตี้ยหนาแน่นและต้นไม้น้อย พื้นแข็งรับแดดเต็มที่':x.b>=40?'อาคารหนาแน่น แต่อาคารสูงช่วยบังแดดบางส่วน':x.g<0.25?'ต้นไม้น้อย ควรเพิ่มร่มเงา':'โครงสร้างผสม ไม่มีปัจจัยเด่น'
+ const t=x.t[period],why=x.w>=20?'มีผิวน้ำช่วยให้เย็น':x.g>=0.45?'ต้นไม้หนาแน่นช่วยลดความร้อน':x.b>=40&&x.h<8.7?'อาคารเตี้ยหนาแน่นและต้นไม้น้อย พื้นแข็งรับแดดเต็มที่':x.b>=40?'อาคารหนาแน่น แต่อาคารสูงช่วยบังแดดบางส่วน':x.g<0.25?'ต้นไม้น้อย ควรเพิ่มร่มเงา':'โครงสร้างผสม ไม่มีปัจจัยเด่น'
  return '<div class="struct"><div><small>อุณหภูมิพื้นผิวจริง</small><b>'+(t==null?'–':t.toFixed(1)+'°C')+'</b></div><div><small>อาคารปกคลุม</small><b>'+x.b+'%</b></div><div><small>สูงเฉลี่ย</small><b>'+x.h.toFixed(1)+' ม.</b></div><div><small>ความเขียว</small><b>'+(x.g==null?'–':x.g.toFixed(2))+'</b></div></div><p class="why">'+why+'</p>'
 }
 function summary(list){

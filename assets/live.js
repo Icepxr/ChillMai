@@ -83,7 +83,7 @@ const prep=gridReady.then(g=>{if(!g)return
   for(let k=0;k<9;k++)W8[i*9+k]/=s
   const a=g.anom10[i];ANOM[i]=a==null?NaN:a/10
   // wind near the ground: dense and tall buildings slow it, open water speeds it up (simple roughness factor)
-  r0[i]=clamp(1-.0065*(g.bld100[i]||0)-.009*(g.h10[i]||0)/10+.18*(g.water[i]||0)-(g.ndvi100[i]>55?.06:0),.35,1.18)
+  r0[i]=clamp(1-.0065*(g.bld100[i]||0)-.007*(g.h10[i]||0)/10+.18*(g.water[i]||0)-(g.ndvi100[i]>55?.06:0),.35,1.18)
  }
  // smooth over ~150 m so streaks change speed gradually
  ROUGH=new Float32Array(n);const R=5
@@ -177,7 +177,7 @@ function paintBuildings(c){
  const q=busy()?2:10,k=Math.round(kOf(c.sw)*q*2)/(q*2),m=Math.round(c.ts*q)/q,key=k+'/'+m // coarser steps while playing or dragging
  if(key===bldKey)return // re-colouring all buildings is the costly step: skip when nothing visible changed
  bldKey=key
- map.setPaintProperty('bld','fill-extrusion-color',['interpolate',['linear'],['+',m,['*',k,['/',['coalesce',['get','a0'],0],10]]],...ABS])
+ City.live(m,k,ABS,busy()||reduce?0:600)
 }
 
 // ---------- now card ----------
@@ -581,6 +581,7 @@ L.enter=()=>{
  if(!ready||!map.getSource('sat'))return // onReady checks the selected tab
  if(L.on)return
  L.on=true;document.body.classList.add('live')
+ greenery() // the baked late-morning shade is wrong for other hours
  $('lvfoot').hidden=$('now').hidden=false;document.querySelector('.lv-legend').hidden=false
  popup.remove();show('live')
  firstGround=true;hotKey='';bldKey='';lightKey='';follow=true;hour=nowHour();slider.value=hour
