@@ -115,15 +115,19 @@ map.on('load',()=>{
  ready=true;themeMap();change(period);set3d(is3d,false);plot();window.onMapReady&&onMapReady();document.dispatchEvent(new Event('cm:ready'))
  document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show') // the (i) button opens the credits; open they cover the footer
 })
-// Adaptive quality: while the map moves or fades, look at blocks of 60 frames. A block with a median above 24 ms (under ~42 fps) steps
-// quality down once: first fewer trees and no baked shade, then 1x resolution and no glass blur. It never steps back up during a visit.
-;(()=>{let dts=[],last=0,step=0
- const tick=()=>{const t=performance.now();if(last&&t-last<250)dts.push(t-last);last=t
+// Adaptive quality: a slow frame only counts against the graphics card when the screen itself is faster. Battery saving, 30 Hz screens and
+// background panes also give long frames, so the refresh rate is measured while the map is idle. Then, while the map moves, a block of 60 frames
+// with a median above 24 ms and 1.5x the refresh time steps quality down: fewer trees and no baked shade, then 1x resolution and no glass blur.
+;(()=>{let dts=[],last=0,step=0,rate=0
+ const refresh=()=>{last=0;const d=[];let l=0
+  const f=t=>{if(map.isMoving())return;if(l)d.push(t-l);l=t;d.length<12?requestAnimationFrame(f):rate=d.sort((a,b)=>a-b)[6]};requestAnimationFrame(f)}
+ const tick=()=>{if(!rate||rate>100||!map.isMoving()){last=0;return}
+  const t=performance.now();if(last&&t-last<400)dts.push(t-last);last=t
   if(dts.length<60)return
-  dts.sort((a,b)=>a-b);const med=dts[dts.length>>1];dts=[];if(med<=24)return
-  if(++step===1){City.lite=true;greenery()}else{map.setPixelRatio(1);document.body.classList.add('lite');map.off('render',tick)}
-  console.info('CHILLMAI: lighter drawing step '+step+' (median frame '+med.toFixed(0)+' ms)')}
- map.on('render',tick);map.on('idle',()=>{last=0})})()
+  const med=dts.sort((a,b)=>a-b)[30];dts=[];if(med<=Math.max(24,1.5*Math.min(rate,34)))return
+  if(++step===1){City.lite=true;greenery()}else{map.setPixelRatio(1);document.body.classList.add('lite');map.off('render',tick);map.off('idle',refresh)}
+  console.info('CHILLMAI: lighter drawing step '+step+' (median frame '+med.toFixed(0)+' ms, screen '+rate.toFixed(0)+' ms)')}
+ map.on('render',tick);map.on('idle',refresh)})()
 map.on('error',e=>{const m=e&&e.error&&e.error.message||'';if(!/abort/i.test(m))console.warn('map',m)})
 
 // labels for well-known areas
