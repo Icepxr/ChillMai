@@ -21,6 +21,7 @@ const map=new maplibregl.Map({container:'map',
  style:{version:8,sources:{},transition:{duration:reduce?0:600,delay:0},layers:[{id:'bg',type:'background',paint:{'background-color':'#dfe6e2'}}]},
  bounds:areas[0],fitBoundsOptions:{padding:20},pitch:50,bearing:bearings[0],maxPitch:70,
  maxBounds:[[B.w-.03,B.s-.025],[B.e+.03,B.n+.025]],dragRotate:true,
+ locale:{'GeolocateControl.FindMyLocation':'แสดงตำแหน่งของฉัน (GPS)','GeolocateControl.LocationNotAvailable':'ใช้ตำแหน่งไม่ได้บนอุปกรณ์หรือเบราว์เซอร์นี้'},
  pixelRatio:Math.min(devicePixelRatio||1,1.5),fadeDuration:150, // retina screens draw 1.5x instead of 2x: about 45% fewer pixels per frame
  attributionControl:{compact:true,customAttribution:'Landsat 8/9 (USGS) · Google Open Buildings 2.5D · Overture Maps · Meta/WRI CHM · Sentinel-2 · Copernicus DEM GLO-30 · ERA5-Land · CHIRPS · MODIS · Open-Meteo · NASA GIBS (Himawari-9, NOAA-20 VIIRS) · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}})
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right')

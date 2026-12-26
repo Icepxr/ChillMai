@@ -115,3 +115,8 @@ body.live .live-label:before{content:'☀';margin-right:6px}
 .pin-name{position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(230px,65cqw);padding:5px 11px;background:var(--cm-card);border-radius:12px;box-shadow:var(--cm-shadow);pointer-events:none}
 .tap .maplibregl-popup-content{max-height:calc(100cqh - 135px);overflow-y:auto;overscroll-behavior:contain}
 body.live .tap .maplibregl-popup-content{max-height:max(110px,69cqh - 95px);background:var(--glass-strong)}
+
+/* Visitor position (assets/locate.js) */
+#gps-msg{position:absolute;z-index:807;top:76px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(360px,100% - 120px);padding:8px 14px;border-radius:14px;background:var(--cm-card);color:var(--cm-ink);box-shadow:var(--cm-shadow);font-size:13px;line-height:1.45;text-align:center;pointer-events:none}
+.maplibregl-user-location-dot{z-index:6}
+.maplibregl-ctrl-geolocate:disabled{pointer-events:none}
