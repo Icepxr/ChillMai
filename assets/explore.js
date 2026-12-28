@@ -10,7 +10,8 @@ const abs=u=>new URL(u,location.href).href
 // [west,south],[east,north] for: whole area, old city, CMU, Chang Khlan
 const areas=[[[B.w,B.s],[B.e,B.n]],[[98.979,18.78],[98.995,18.797]],[[98.94,18.79],[98.966,18.813]],[[98.994,18.754],[99.006,18.789]]]
 const bearings=[-10,-18,-28,14]
-const inArea=(i,p)=>{const a=areas[i];return p[3]>=a[0][0]&&p[3]<=a[1][0]&&p[2]>=a[0][1]&&p[2]<=a[1][1]}
+// area 0 lists every place, including the few attractions just outside the heat data (value null, shown with a grey badge)
+const inArea=(i,p)=>{if(!i)return true;const a=areas[i];return p[3]>=a[0][0]&&p[3]<=a[1][0]&&p[2]>=a[0][1]&&p[2]<=a[1][1]}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 let is3d=true,exaggerate=1,ready=false
 
@@ -145,7 +146,7 @@ const ll=p=>[p[3],p[2]]
 // pin colours: jewel tones that stay readable on both the teal (cool) and orange (hot) ends of the heat scale
 const types={
  School:['โรงเรียน','#1f5fbf'],Landmark:['วัด','#a8650a'],
- Store:['ตลาด','#be185d'],Images:['พิพิธภัณฑ์ / ศิลปะ','#6d3fd1'],MapPin:['จุดอื่น ๆ','#334155']
+ Store:['ตลาด / ช้อปปิ้ง','#be185d'],Trees:['ธรรมชาติ / สวน','#2f7d32'],Images:['พิพิธภัณฑ์ / ศิลปะ','#6d3fd1'],MapPin:['จุดอื่น ๆ','#334155']
 }
 // heat value -> colour on the same scale as the map (for the small badge on each pin)
 const heatColor=v=>{if(v==null)return '#bcc2c9';const st=[[-5,[0,103,118]],[-2.5,[0,169,157]],[0,[246,241,226]],[2.5,[232,118,47]],[5,[166,30,45]]]
@@ -156,7 +157,8 @@ function icon(p){
  if(!p[1])return 'School'
  if(/พิพิธภัณฑ์|หอนิทรรศการ|หอศิลป์|gallery|museum|photography/i.test(p[0]))return 'Images'
  if(/^วัด/.test(p[0]))return 'Landmark'
- if(/ตลาด|ถนนคนเดิน|^กาด|market|bazaar/i.test(p[0]))return 'Store'
+ if(/ตลาด|ถนนคนเดิน|^กาด|มาร์เก็ต|market|bazaar|^เซ็นทรัล|^เมญ่า|^วันนิมมาน|^Think Park/i.test(p[0]))return 'Store'
+ if(/^(สวน|อุทยาน|น้ำตก|อ่างแก้ว|คลองแม่ข่า|ศูนย์ศึกษาธรรมชาติ)|ไนท์ซาฟารี/.test(p[0]))return 'Trees'
  return 'MapPin'
 }
 const nav=[...document.querySelectorAll('nav button')],cats=[...$('cats').children]
@@ -189,6 +191,7 @@ function show(id){
  if(id==='browse')selected=null
 }
 nav.forEach((b,i)=>b.onclick=()=>show(['browse','compare','method'][i]))
+const outside=p=>p[7]==null&&!p[6],OUTSIDE='อยู่นอกกรอบข้อมูลดาวเทียม จึงยังไม่มีค่าความร้อน'
 function pinHTML(p,active){const k=icon(p);return '<div class="pin'+(active?' on':'')+'" style="--c:'+types[k][1]+'">'+symbols[k]+'<i class="hb" style="background:'+badge(p)+'"></i></div>'}
 const badge=p=>isLive()?LIVE.color(p):heatColor(value(p))
 function pinTitle(el,p){el.title=types[icon(p)][0]+' · '+p[0]+' · '+(isLive()?LIVE.label(p):fmt(value(p)));el.setAttribute('aria-label',el.title)}
@@ -234,7 +237,7 @@ function draw(){
  $('count').textContent=visible.length+' สถานที่'
  $('summary').textContent=$('area').selectedOptions[0].text+' · รัศมี 150 ม.'
  $('metrics').innerHTML=summary(visible)
- $('list').innerHTML=visible.map(p=>'<button><i class="type-symbol" style="--c:'+types[icon(p)][1]+'">'+symbols[icon(p)]+'</i><span>'+name(p)+'<small>ร้อนกว่าเมือง ≥2°C · '+p[5]+' จาก '+p[6]+' ปี</small></span><b style="color:'+(value(p)>=2?'#b63527':value(p)<0?'#00796f':'#195965')+'">'+fmt(value(p))+'</b></button>').join('')||'ไม่พบสถานที่ในกรอบที่เลือก'
+ $('list').innerHTML=visible.map(p=>'<button><i class="type-symbol" style="--c:'+types[icon(p)][1]+'">'+symbols[icon(p)]+'</i><span>'+name(p)+'<small>'+(outside(p)?'นอกกรอบข้อมูลความร้อน':'ร้อนกว่าเมือง ≥2°C · '+p[5]+' จาก '+p[6]+' ปี')+'</small></span><b style="color:'+(value(p)>=2?'#b63527':value(p)<0?'#00796f':'#195965')+'">'+fmt(value(p))+'</b></button>').join('')||'ไม่พบสถานที่ในกรอบที่เลือก'
  Array.from($('list').children).forEach((b,i)=>b.onclick=()=>detail(visible[i]))
  lucide.createIcons();plot()
 }
@@ -253,16 +256,22 @@ function fit(animate=true){
 function detail(p,move=true){
  selected=p;show('detail')
  if(move)setExplorer(true)
- if(move)camera({center:ll(p),zoom:16,pitch:is3d?58:0})
+ if(move)camera({center:ll(p),zoom:outside(p)?14:16,pitch:is3d?58:0})
  map.getSource('focus')?.setData(circle(ll(p)))
  focusPins.push(marker(p,true))
- $('detail').innerHTML='<button id="back">← รายชื่อสถานที่</button><h2>'+name(p)+'</h2><small>รัศมี 150 ม. · '+$('period').textContent+'</small><strong>'+fmt(value(p))+'</strong>เทียบค่ากลางของเมืองวันเดียวกัน · ร้อนกว่า ≥2°C จำนวน '+p[5]+' จาก '+p[6]+' ปี'+structure(p)+'<div class="metrics">'+summary([p])+'</div><hr><b>ร้อนกว่าค่ากลางเมือง 2016–2025</b><div class="bars">'+p.slice(8,18).map((x,i)=>'<div>'+(x==null?'–':(x>0?'+':'')+x.toFixed(1))+'<i style="background:'+(i+1===period?'#06645c':x>=2?'#c94730':x>=0?'#eda948':'#3aa79b')+';height:'+(x==null?0:Math.max(2,Math.abs(x)*14))+'px"></i>'+(16+i)+'</div>').join('')+'</div><small>ความสูงแท่ง = ขนาดความต่าง · ส้ม ร้อนกว่า · เขียว เย็นกว่า · ปี ค.ศ. สองหลักท้าย</small><p>'+p[2]+', '+p[3]+'</p><button class="on" id="pair">เปรียบเทียบกับจุดอื่น</button><a target="_blank" href="https://www.openstreetmap.org/'+(p[4][0]==='n'?'node':'way')+'/'+p[4].slice(1)+'">ดูตำแหน่งต้นทาง ↗</a>'
+ const osm='<a target="_blank" href="https://www.openstreetmap.org/'+({n:'node',r:'relation'}[p[4][0]]||'way')+'/'+p[4].slice(1)+'">ดูตำแหน่งต้นทาง ↗</a>'
+ if(outside(p)){
+  $('detail').innerHTML='<button id="back">← รายชื่อสถานที่</button><h2>'+name(p)+'</h2><p class="why">'+OUTSIDE+'</p><p>'+p[2]+', '+p[3]+'</p>'+osm
+  $('back').onclick=()=>{show('browse');fit()}
+  return
+ }
+ $('detail').innerHTML='<button id="back">← รายชื่อสถานที่</button><h2>'+name(p)+'</h2><small>รัศมี 150 ม. · '+$('period').textContent+'</small><strong>'+fmt(value(p))+'</strong>เทียบค่ากลางของเมืองวันเดียวกัน · ร้อนกว่า ≥2°C จำนวน '+p[5]+' จาก '+p[6]+' ปี'+structure(p)+'<div class="metrics">'+summary([p])+'</div><hr><b>ร้อนกว่าค่ากลางเมือง 2016–2025</b><div class="bars">'+p.slice(8,18).map((x,i)=>'<div>'+(x==null?'–':(x>0?'+':'')+x.toFixed(1))+'<i style="background:'+(i+1===period?'#06645c':x>=2?'#c94730':x>=0?'#eda948':'#3aa79b')+';height:'+(x==null?0:Math.max(2,Math.abs(x)*14))+'px"></i>'+(16+i)+'</div>').join('')+'</div><small>ความสูงแท่ง = ขนาดความต่าง · ส้ม ร้อนกว่า · เขียว เย็นกว่า · ปี ค.ศ. สองหลักท้าย</small><p>'+p[2]+', '+p[3]+'</p><button class="on" id="pair">เปรียบเทียบกับจุดอื่น</button>'+osm
  $('back').onclick=()=>{show('browse');fit()}
  $('pair').onclick=()=>{pair=[places.indexOf(p),places.findIndex(q=>q[1]!==p[1])];show('compare')}
 }
 function compare(){
  const [a,b]=pair.map(i=>places[i])
- $('compare').innerHTML='<h2>เทียบสองสถานที่</h2>'+pair.map((id,i)=>'<select aria-label="สถานที่ '+(i+1)+'">'+places.map((p,j)=>'<option value="'+j+'" '+(j===id?'selected':'')+'>'+name(p)+'</option>').join('')+'</select>').join('')+'<p>ภาพรวมต่างกัน <b>'+Math.abs(a[7]-b[7]).toFixed(1)+'°C</b> (เทียบค่ากลางเมืองแล้ว)</p><table><tr><th>ปี</th><th>แห่งที่ 1</th><th>แห่งที่ 2</th></tr>'+a.slice(8,18).map((x,i)=>'<tr><td>'+(2016+i)+'</td><td>'+fmt(x)+'</td><td>'+fmt(b[i+8])+'</td></tr>').join('')+'</table>'
+ $('compare').innerHTML='<h2>เทียบสองสถานที่</h2>'+pair.map((id,i)=>'<select aria-label="สถานที่ '+(i+1)+'">'+places.map((p,j)=>outside(p)?'':'<option value="'+j+'" '+(j===id?'selected':'')+'>'+name(p)+'</option>').join('')+'</select>').join('')+'<p>ภาพรวมต่างกัน <b>'+Math.abs(a[7]-b[7]).toFixed(1)+'°C</b> (เทียบค่ากลางเมืองแล้ว)</p><table><tr><th>ปี</th><th>แห่งที่ 1</th><th>แห่งที่ 2</th></tr>'+a.slice(8,18).map((x,i)=>'<tr><td>'+(2016+i)+'</td><td>'+fmt(x)+'</td><td>'+fmt(b[i+8])+'</td></tr>').join('')+'</table>'
  $('compare').querySelectorAll('select').forEach((el,i)=>el.onchange=()=>{pair[i]=+el.value;show('compare')})
  const cam=map.cameraForBounds([[Math.min(a[3],b[3]),Math.min(a[2],b[2])],[Math.max(a[3],b[3]),Math.max(a[2],b[2])]],{padding:{top:90,bottom:110,left:65,right:65},maxZoom:16})
  if(cam)camera({...cam,pitch:is3d?45:0})

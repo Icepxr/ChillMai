@@ -5,7 +5,12 @@
 //    model surface temperature = soil 0 cm, cloud cover, wind 10 m + gusts, shortwave radiation, UV). Refreshed every 10 min.
 //  - NASA GIBS: Himawari-9 clouds every 10 min (visible band by day, clean IR at night) and the daily
 //    NOAA-20 VIIRS land surface temperature (~13:30, 1 km), decoded from its colour map.
-// Street-level heat = model surface temperature + Landsat "hotter than the city" pattern (grid.json) x sun strength. Not validated yet.
+//  - Chiang Mai airport weather station VTCC (same airport as TMD station 48327), every 30 min via the Iowa Environmental Mesonet:
+//    corrects the model air temperature, which runs 1-2 C too cool here.
+// City surface temperature = corrected air temperature - 0.7 + 10.3 x sun (kW/m2). Fitted and checked on ~2,900 clear-sky satellite
+//    medians Nov 2022 - Dec 2026 (MODIS, VIIRS, Landsat, ECOSTRESS; mean error in 2026: day 2.2 C, night 1.5 C; the model's own
+//    ground temperature used before: 3.7 / 2.1 C). Method and scripts: scripts/accuracy/README.md in the project folder.
+// Street-level pattern = Landsat day pattern (grid.json) x recent sun + ECOSTRESS night pattern (night.json) as the sun fades.
 // Local wind = model wind x an urban roughness factor from building cover / height / water (grid.json): a visual estimate.
 // Cloud opacity is inferred from Himawari imagery. Shadows are illustrative.
 (()=>{
@@ -26,17 +31,42 @@ window.LIVE=L
 
 // ---------- Open-Meteo ----------
 const PTS=[];for(const lat of [18.81,18.782,18.755])for(const lon of [98.945,98.98,99.015])PTS.push([lat,lon])
-const HV=['temperature_2m','apparent_temperature','relative_humidity_2m','soil_temperature_0cm','cloud_cover','wind_speed_10m','wind_direction_10m','wind_gusts_10m','shortwave_radiation','uv_index']
+const HV=['temperature_2m','apparent_temperature','relative_humidity_2m','cloud_cover','wind_speed_10m','wind_direction_10m','wind_gusts_10m','shortwave_radiation','uv_index']
 const OMURL='https://api.open-meteo.com/v1/forecast?latitude='+PTS.map(p=>p[0]).join(',')+'&longitude='+PTS.map(p=>p[1]).join(',')+
  '&hourly='+HV.join(',')+'&current=is_day&wind_speed_unit=ms&timezone=Asia%2FBangkok&forecast_days=1'
 let OM=null,omAt=0,omFail=0
+// ---------- airport station: corrects the model air temperature ----------
+const STURL='https://mesonet.agron.iastate.edu/api/1/obhistory.json?station=VTCC&network=TH__ASOS&date='
+// mean station - model difference by local hour, 2023-2026: used for hours the station has not reached yet
+const HBIAS=[.9,.8,.7,.7,.7,.7,.6,.4,.3,.3,.3,.5,.8,1.1,1.4,1.5,1.7,2,2.2,1.4,1,1.1,1.1,1,.9]
+let OBS=[],obsDate='' // [hour, air C]
+async function loadObs(){
+ const day=todayLocal()
+ try{
+  const r=await fetch(STURL+day,{cache:'no-store',signal:AbortSignal.timeout?.(12000)});if(!r.ok)throw Error('HTTP '+r.status)
+  const d=await r.json(),o=[]
+  for(const x of d.data||[]){const m=/T(\d\d):(\d\d)/.exec(x.local_valid||''),c=(x.tmpf-32)/1.8
+   if(m&&x.local_valid.startsWith(day)&&x.tmpf!=null&&c>0&&c<50)o.push([+m[1]+m[2]/60,c])}
+  OBS=o.sort((a,b)=>a[0]-b[0]);obsDate=day
+ }catch(e){console.warn('station',e.message);if(obsDate!==day)OBS=[]}
+}
+const hbias=h=>at(HBIAS,h)
+// degrees to add to the model air temperature at hour h
+function airFix(h){
+ if(!OM||!OBS.length||obsDate!==OM.date)return hbias(h)
+ // departure from the usual difference, averaged over the reports within 45 min (reports are whole degrees)
+ const dep=q=>{const v=OBS.filter(o=>Math.abs(o[0]-q)<.76).map(o=>o[1]-mean(OM.pts.map(p=>at(p.t,o[0])))-hbias(o[0]));return v.length?mean(v):null}
+ const last=OBS[OBS.length-1][0]
+ if(h<=last){const v=dep(h);return hbias(h)+(v??0)}
+ return hbias(h)+(dep(last)??0)*Math.exp(-(h-last)/3) // the departure fades with a 3 h time scale (best fit on 2026 data)
+}
 async function loadOM(){
  try{
   const r=await fetch(OMURL,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status)
   let d=await r.json();if(!Array.isArray(d))d=[d]
   const pts=d.map(x=>{const h=x.hourly,ws=h.wind_speed_10m,wd=h.wind_direction_10m
    const vec=f=>ws.map((s,k)=>s==null||wd[k]==null?null:-s*f(wd[k]*Math.PI/180))
-   return{t:h.temperature_2m,feel:h.apparent_temperature,rh:h.relative_humidity_2m,ts:h.soil_temperature_0cm,cc:h.cloud_cover,
+   return{t:h.temperature_2m,feel:h.apparent_temperature,rh:h.relative_humidity_2m,cc:h.cloud_cover,
     sw:h.shortwave_radiation,uv:h.uv_index,gust:h.wind_gusts_10m||ws,ws,u:vec(Math.sin),v:vec(Math.cos)}})
   OM={pts,date:(d[0].hourly.time[0]||'').slice(0,10),isDay:d[0].current?.is_day};omAt=Date.now();omFail=0
   return true
@@ -49,10 +79,14 @@ function cityAt(h){
  if(!OM)return null
  const P=OM.pts,c=k=>mean(P.map(p=>at(p[k],h)))
  const u=c('u'),v=c('v'),ws=u==null?null:Math.hypot(u,v)
- return{h,t:c('t'),feel:c('feel'),rh:c('rh'),ts:c('ts'),cc:c('cc'),sw:Math.max(0,c('sw')||0),uv:c('uv'),gust:c('gust'),speed:c('ws'),u,v,ws,
-  wd:ws==null?null:(Math.atan2(-u,-v)*180/Math.PI+360)%360,pts:P.map(p=>({ts:at(p.ts,h),u:at(p.u,h),v:at(p.v,h)}))}
+ const fix=airFix(h),t0=c('t'),f0=c('feel'),t=t0==null?null:t0+fix,sw=Math.max(0,c('sw')||0)
+ // the street pattern follows the sun of the last two hours; the night pattern takes over as it fades
+ const s2=[0,.5,1,1.5,2].reduce((s,b)=>s+Math.max(0,mean(P.map(p=>at(p.sw,Math.max(0,h-b))))||0),0)/5,k=clamp(.9*s2/1000,0,1),n=1-.85*Math.min(1,k/.8)
+ return{h,t,feel:f0==null?null:f0+fix,rh:c('rh'),ts:t==null?null:t-.7+10.3*sw/1000,k,n,cc:c('cc'),sw,uv:c('uv'),gust:c('gust'),speed:c('ws'),u,v,ws,
+  wd:ws==null?null:(Math.atan2(-u,-v)*180/Math.PI+360)%360,pts:P.map(p=>({u:at(p.u,h),v:at(p.v,h)}))}
 }
-const kOf=sw=>clamp(sw/850,0,1) // how much of the late-morning satellite pattern applies
+// error range that held for 80% of the satellite checks: city median, and one spot on the map
+const errOf=c=>{const d=clamp(c.sw/300,0,1);return{city:2.5+d,spot:3+2*d}}
 
 // ---------- sun position (NOAA approximation) -> light and cloud shadows ----------
 function sunAt(h){
@@ -73,14 +107,16 @@ function light(h){
  return s
 }
 
-// ---------- grid helpers: weights to the 9 points, anomaly, roughness ----------
-let W8=null,ANOM=null,ROUGH=null
-const prep=gridReady.then(g=>{if(!g)return
- const {w,h}=g,n=w*h;W8=new Float32Array(n*9);ANOM=new Float32Array(n);const r0=new Float32Array(n)
+// ---------- grid helpers: day and night heat patterns, roughness ----------
+let NIGHT=null,NIGHTN='',ANOM=null,ROUGH=null
+const nightReady=fetch('data/heat3d/night.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).catch(e=>{console.warn('night',e.message);return null})
+const prep=Promise.all([gridReady,nightReady]).then(([g,ng])=>{if(!g)return
+ const {w,h}=g,n=w*h
+ if(ng&&ng.w===w&&ng.h===h){NIGHTN=ng.scenes;NIGHT=Float32Array.from(ng.n20,v=>v/20);City.night?.((lat,lon)=>{const i=cell(lat,lon);return i<0?0:NIGHT[i]})}
+ else NIGHT=new Float32Array(n)
+ ANOM=new Float32Array(n);const r0=new Float32Array(n)
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const i=y*w+x,lon=g.west+(x+.5)/w*(g.east-g.west),lat=g.north-(y+.5)/h*(g.north-g.south)
-  let s=0;for(let k=0;k<9;k++){const dx=(lon-PTS[k][1])*105.4,dy=(lat-PTS[k][0])*110.7,wt=1/(dx*dx+dy*dy+.25);W8[i*9+k]=wt;s+=wt}
-  for(let k=0;k<9;k++)W8[i*9+k]/=s
+  const i=y*w+x
   const a=g.anom10[i];ANOM[i]=a==null?NaN:a/10
   // wind near the ground: dense and tall buildings slow it, open water speeds it up (simple roughness factor)
   r0[i]=clamp(1-.0065*(g.bld100[i]||0)-.007*(g.h10[i]||0)/10+.18*(g.water[i]||0)-(g.ndvi100[i]>55?.06:0),.35,1.18)
@@ -103,15 +139,13 @@ const colorOf=v=>{const q=clamp(Math.round((v-10)*10),0,500)*3;return 'rgb('+LUT
 const cv=document.createElement('canvas'),cx=cv.getContext('2d')
 let lastStats=null
 function estimate(c,paint=true){
- if(!grid||!W8||!c)return null
- const {w,h}=grid,n=w*h,k=kOf(c.sw),ts=c.pts.map(p=>p.ts)
- if(ts.some(v=>v==null))return null
+ if(!grid||!ANOM||!c||c.ts==null)return null
+ const {w,h}=grid,n=w*h,k=c.k,kn=c.n,base=c.ts
  if(paint&&cv.width!==w){cv.width=w;cv.height=h}
  const img=paint?cx.createImageData(w,h):null,d=img?img.data:null,vals=new Float32Array(n);let m=0
  for(let i=0;i<n;i++){
   const a=ANOM[i];if(a!==a)continue
-  let b=0;const o=i*9;for(let j=0;j<9;j++)b+=W8[o+j]*ts[j]
-  const v=b+k*a;vals[m++]=v
+  const v=base+k*a+kn*NIGHT[i];vals[m++]=v
   if(!d)continue
   const q=clamp(Math.round((v-10)*10),0,500)*3;d[i*4]=LUT[q];d[i*4+1]=LUT[q+1];d[i*4+2]=LUT[q+2];d[i*4+3]=255
  }
@@ -121,9 +155,8 @@ function estimate(c,paint=true){
  return st
 }
 function estAt(lat,lon,c){
- const i=cell(lat,lon);if(i<0||!W8||!c)return null
- let b=0;for(let j=0;j<9;j++)b+=W8[i*9+j]*c.pts[j].ts
- const a=ANOM[i];return{v:a===a?b+kOf(c.sw)*a:b,anom:a===a?a:null,base:b,i}
+ const i=cell(lat,lon);if(i<0||!ANOM||!c||c.ts==null)return null
+ const a=ANOM[i],d=(a===a?c.k*a:0)+c.n*NIGHT[i];return{v:c.ts+d,anom:d,base:c.ts,i}
 }
 
 // ---------- map layers (added once, hidden until live mode) ----------
@@ -175,10 +208,10 @@ function paintGround(c){
 let bldKey=''
 function paintBuildings(c){
  if(!c||c.ts==null)return
- const q=busy()?2:10,k=Math.round(kOf(c.sw)*q*2)/(q*2),m=Math.round(c.ts*q)/q,key=k+'/'+m // coarser steps while playing or dragging
+ const q=busy()?2:10,k=Math.round(c.k*q*2)/(q*2),m=Math.round(c.ts*q)/q,n=1-.85*Math.min(1,k/.8),key=k+'/'+m // coarser steps while playing or dragging
  if(key===bldKey)return // re-colouring all buildings is the costly step: skip when nothing visible changed
  bldKey=key
- City.live(m,k,ABS,busy()||reduce?0:600)
+ City.live(m,k,ABS,busy()||reduce?0:600,n)
 }
 
 // ---------- now card ----------
@@ -200,7 +233,7 @@ function card(c){
  if(c.wd!=null){let to=c.wd+180;if(arrowDeg!=null){while(to-arrowDeg>180)to-=360;while(arrowDeg-to>180)to+=360}arrowDeg=to;$('lv-arrow').style.transform='rotate('+to+'deg)'}
  const n=nowHour(),isNow=Math.abs(hour-n)<.25
  $('now-title').textContent=isNow?'ตอนนี้':hour<n?'วันนี้ ย้อนหลัง':'วันนี้ พยากรณ์'
- $('now-when').textContent=hhmm(hour)+' น.'+(st&&st.k<.05?' · ไม่มีแดด รายถนนใช้ค่ากลางเมือง':'')
+ $('now-when').textContent=hhmm(hour)+' น.'+(st?' · คลาดเคลื่อนราว ±'+errOf(c).city.toFixed(1)+'°':'')
  $('lv-sum').textContent=hhmm(hour)+' · พื้นผิว '+(st?st.med.toFixed(0):'–')+'° · ลม '+(c.ws==null?'–':c.ws.toFixed(1))
 }
 function clock(){
@@ -208,7 +241,7 @@ function clock(){
  $('clock').textContent=hhmm(hour)
  $('nowmark').style.left=(n/24*100)+'%'
  $('lnow').classList.toggle('on',follow)
- $('lv-foot').textContent=OM?('วันนี้ '+thDate(OM.date)+' · '+(Math.abs(hour-n)<.25?'ค่าปัจจุบัน':hour<n?'ค่าวิเคราะห์ย้อนหลัง':'ค่าพยากรณ์')+' · Open-Meteo · Himawari · VIIRS'):'กำลังโหลดข้อมูลสด…'
+ $('lv-foot').textContent=OM?('วันนี้ '+thDate(OM.date)+' · '+(Math.abs(hour-n)<.25?'ค่าปัจจุบัน':hour<n?'ค่าวิเคราะห์ย้อนหลัง':'ค่าพยากรณ์')+' · Open-Meteo · '+(OBS.length&&obsDate===OM.date?'สถานีสนามบิน '+hhmm(OBS[OBS.length-1][0])+' น.':'สถานีสนามบิน (ไม่มีข้อมูลวันนี้)')+' · Himawari · VIIRS'):'กำลังโหลดข้อมูลสด…'
 }
 
 // ---------- day chart ----------
@@ -245,17 +278,16 @@ $('chart').addEventListener('pointerdown',e=>{dragging=true;chartPick(e);const m
  addEventListener('pointermove',mv);addEventListener('pointerup',()=>{removeEventListener('pointermove',mv);dragging=false;draw(true)},{once:true})})
 
 // ---------- hottest places at the chosen hour ----------
-const hotTop=[...places].filter(p=>p[7]!=null).sort((a,b)=>b[7]-a[7]).slice(0,24)
+const hotTop=[...places].filter(p=>p[7]!=null)
 let hotKey=''
 function hot(c){
- const el=$('hotlist');if(!c||!W8)return
- if(kOf(c.sw)<.05){const key='night'+Math.round(c.ts||0);if(hotKey!==key){hotKey=key;el.innerHTML='<p class="lv-night">'+svgI('Moon')+'<span>ไม่มีแดดในเวลานี้ รูปแบบความร้อนรายถนนจากดาวเทียมใช้ได้เฉพาะตอนมีแดด ทั้งเมืองจึงใช้ค่าเดียวราว <b>'+(c.ts==null?'–':c.ts.toFixed(0))+'°C</b> ข้อมูลกลางคืนรายถนนจะมาจาก HeatScout</span></p>'}return}
- const list=hotTop.map(p=>[p,estAt(p[2],p[3],c)?.v]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]).slice(0,6)
- const key=list.map(x=>x[0][4]).join()
+ const el=$('hotlist');if(!c||!ANOM||c.ts==null)return
+ const list=hotTop.map(p=>{const e=estAt(p[2],p[3],c);return[p,e?.v,e?.anom]}).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]).slice(0,6)
+ const dark=c.k<.05,key=dark+list.map(x=>x[0][4]).join()
  if(hotKey!==key){hotKey=key
-  el.innerHTML=list.map(([p],i)=>'<button data-i="'+i+'"><i class="hb"></i><span>'+escapeName(p[0])+'<small>ร้อนกว่าค่ากลางเมือง +'+p[7].toFixed(1)+'°C (ดาวเทียม 2013–2025)</small></span><b></b></button>').join('')
+  el.innerHTML=(dark?'<p class="lv-night">'+svgI('Moon')+'<span>กลางคืนแต่ละจุดต่างกันเพียงราว 1–2°C (รูปแบบจากดาวเทียม ECOSTRESS '+NIGHTN+' ภาพ) ลำดับจึงเป็นแนวโน้ม ไม่ใช่ค่าวัด</span></p>':'')+list.map(([p],i)=>'<button data-i="'+i+'"><i class="hb"></i><span>'+escapeName(p[0])+'<small></small></span><b></b></button>').join('')
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>L.place(list[+b.dataset.i][0]))}
- el.querySelectorAll('button').forEach((b,i)=>{const v=list[i][1];b.querySelector('b').textContent=v.toFixed(1)+'°C';b.querySelector('.hb').style.background=colorOf(v)})
+ el.querySelectorAll('button').forEach((b,i)=>{const v=list[i][1];b.querySelector('b').textContent=v.toFixed(1)+'°C';b.querySelector('small').textContent='ร้อนกว่าค่ากลางเมือง +'+list[i][2].toFixed(1)+'°C ในเวลานี้';b.querySelector('.hb').style.background=colorOf(v)})
 }
 
 // ---------- tap: heat, wind and cloud at one point ----------
@@ -269,12 +301,12 @@ function windAt(lat,lon,c){
 function tapHTML(ll){
  const heading=ll.heading
  const c=cur,e=estAt(ll.lat,ll.lng,c)
- if(!e)return heading?heading+'<small>'+(omFail?'โหลดข้อมูลอากาศไม่ได้':c?'ไม่มีข้อมูลจุดนี้':'กำลังโหลดข้อมูล…')+'</small>':null
+ if(!e)return heading?heading+'<small>'+(omFail?'โหลดข้อมูลอากาศไม่ได้':c?(cell(ll.lat,ll.lng)<0?'อยู่นอกกรอบข้อมูลดาวเทียม จึงยังไม่มีค่าความร้อน':'ไม่มีข้อมูลจุดนี้'):'กำลังโหลดข้อมูล…')+'</small>':null
  const w=windAt(ll.lat,ll.lng,c),cl=cloudAt(ll.lat,ll.lng),sv=satAt(ll.lat,ll.lng)
  const wnote=!w?'':w.r<.7?'อ่อนลงเพราะอาคารหนาแน่น':w.r>1.05?'แรงขึ้นเพราะพื้นที่โล่ง/ผิวน้ำ':'ใกล้เคียงลมของเมือง'
  const rn=window.roadNear?.(map.project(ll))
- return heading+'<div class="tp-head"><small>'+(rn?rn+' · ':'')+hhmm(hour)+' น. · ค่าประมาณ ไม่ใช่ค่าวัด</small><b class="tp-num" style="color:'+(e.v>=34?'#b4471c':e.v<=24?'var(--cm-teal-deep)':'var(--cm-ink)')+'">'+e.v.toFixed(1)+'°C</b><span>อุณหภูมิพื้นผิวโดยประมาณ</span></div>'+
-  '<div class="tp-grid"><div><small>ค่ากลางพื้นที่ (แบบจำลอง)</small><b>'+e.base.toFixed(1)+'°C</b></div><div><small>รูปแบบดาวเทียม</small><b>'+(e.anom==null?'–':(e.anom>0?'+':'')+e.anom.toFixed(1)+'°C')+'</b></div>'+
+ return heading+'<div class="tp-head"><small>'+(rn?rn+' · ':'')+hhmm(hour)+' น. · ค่าประมาณ ไม่ใช่ค่าวัด</small><b class="tp-num" style="color:'+(e.v>=34?'#b4471c':e.v<=24?'var(--cm-teal-deep)':'var(--cm-ink)')+'">'+e.v.toFixed(1)+'°C</b><span>อุณหภูมิพื้นผิวโดยประมาณ · คลาดเคลื่อนราว ±'+errOf(c).spot.toFixed(0)+'°</span></div>'+
+  '<div class="tp-grid"><div><small>ค่ากลางเมือง</small><b>'+e.base.toFixed(1)+'°C</b></div><div><small>จุดนี้ต่างจากเมือง</small><b>'+(e.anom==null?'–':(e.anom>0?'+':'')+e.anom.toFixed(1)+'°C')+'</b></div>'+
   (w?'<div class="tp-wide"><small>ลมที่จุดนี้</small><b><svg viewBox="-12 -12 24 24" aria-hidden="true"><path style="transform:rotate('+(w.d+180).toFixed(0)+'deg)" d="M0 -8L4.5 1H1.3V8H-1.3V1H-4.5Z"/></svg>'+w.s.toFixed(1)+' ม./วิ</b><em>จาก'+dirName(w.d)+' · กระโชก ~'+w.gust.toFixed(1)+' · '+wnote+'</em></div>':'')+
   '<div class="tp-wide"><small>สัญญาณเมฆโดยประมาณ</small><b>'+(cl==null?'–':cl<.15?'น้อย':cl<.5?'บางส่วน':'มาก')+'</b><em>'+(cl==null?(nearNow()?'ไม่มีภาพที่ใช้ได้':'แสดงเฉพาะเวลาปัจจุบัน'):'Himawari '+hhmm((CL.time/36e5+TZ)%24)+' น. · ~'+(CL.day?'1':'2')+' กม.')+'</em></div>'+
   (sv?'<div class="tp-wide"><small>VIIRS วัดจริง '+sv.label+' (ช่อง 1 กม.)</small><b>'+sv.v.toFixed(1)+'°C</b></div>':'')+'</div>'
@@ -294,7 +326,7 @@ function tapAt({lng,lat},place){
 const refreshTap=()=>{if(L.on&&popup.isOpen()&&tapLL){const h=tapHTML(tapLL);if(h)popup.setHTML(h)}}
 L.place=p=>{
  // Reserve space above the selected pin for the live observations.
- map.easeTo({center:[p[3],p[2]],offset:[0,map.getContainer().clientHeight*.19],zoom:16,pitch:is3d?58:0,duration:reduce?0:900})
+ map.easeTo({center:[p[3],p[2]],offset:[0,map.getContainer().clientHeight*.19],zoom:outside(p)?14:16,pitch:is3d?58:0,duration:reduce?0:900})
  tapAt({lng:p[3],lat:p[2]},p)
  if(map.isMoving())map.once('moveend',refreshTap)
 }
@@ -605,7 +637,7 @@ window.showScout=()=>{setExplorer(true);if(!L.on)document.querySelector('.modes 
 // ---------- refresh ----------
 async function refresh(first){
  await prep
- const ok=await loadOM()
+ const [ok]=await Promise.all([loadOM(),loadObs()])
  if(ok){chartData();if(follow&&!playing)setHour(nowHour());else draw(true);$('lv-upd').textContent='เชียงใหม่ · อัปเดตล่าสุด '+hhmm(nowHour())+' น. · อัปเดตเองทุก 10 นาที'}
  else{card(null);setTimeout(()=>L.on&&refresh(false),6e4)}
  if(first||Date.now()-(loadSat.at||0)>36e5){loadSat.at=Date.now();loadSat()}

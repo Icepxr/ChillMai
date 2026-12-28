@@ -11,17 +11,17 @@ let ex=1,visible=true,trees=true,lite=false,relief=false,dark=false,sel=-1,anim=
 let sun={d:[.42,-.16,.9],col:[1,1,1],dif:.42}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255)
 // a colour state: ramp stops, year row, value = m + k * anomaly, neutral = plain colour (NDVI / NDBI modes)
-const blank={v:[-5,-2.5,0,2.5,5],c:['#006776','#00a99d','#f6f1e2','#e8762f','#a61e2d'],j:0,m:0,k:1,neutral:null,zero:0}
+const blank={v:[-5,-2.5,0,2.5,5],c:['#006776','#00a99d','#f6f1e2','#e8762f','#a61e2d'],j:0,m:0,k:1,neutral:null,zero:0,n:0}
 let A=blank,B=blank,t=1
 const HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp isampler2D;precision highp usampler2D;\n'
 // Pass 1, only when colours change: one pixel per building (rows 0..R-1) and per 60 m grid cell for the crowns (below) -> colour texture
 const PV=HEAD+`void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}`
-const PF=HEAD+`uniform isampler2D uA,uG;uniform ivec3 uGS;uniform int uRows,uJ0,uJ1;uniform float uT,uV0[8],uV1[8];uniform vec3 uC0[8],uC1[8],uN0,uN1;uniform vec4 uS0,uS1;out vec4 o; // uS = m, k, neutral on, missing counts as 0
+const PF=HEAD+`uniform isampler2D uA,uG;uniform ivec3 uGS;uniform int uRows,uJ0,uJ1,uJN;uniform vec2 uNW;uniform float uT,uV0[8],uV1[8];uniform vec3 uC0[8],uC1[8],uN0,uN1;uniform vec4 uS0,uS1;out vec4 o; // uS = m, k, neutral on, missing counts as 0
 vec3 ramp(float x,float v[8],vec3 c[8]){vec3 q=c[0];for(int i=0;i<7;i++)q=mix(q,c[i+1],clamp((x-v[i])/max(v[i+1]-v[i],1e-3),0.,1.));return q;}
-void main(){ivec2 p=ivec2(gl_FragCoord.xy);float a,b;if(p.y<uRows){a=float(texelFetch(uA,ivec2(p.x,p.y+uRows*uJ0),0).r);b=float(texelFetch(uA,ivec2(p.x,p.y+uRows*uJ1),0).r);}
- else{p.y-=uRows;if(p.x>=uGS.x||p.y>=uGS.y){o=vec4(0.);return;}a=float(texelFetch(uG,ivec2(p.x,p.y+uGS.y*uJ0),0).r);b=float(texelFetch(uG,ivec2(p.x,p.y+uGS.y*uJ1),0).r);}
- vec3 x=uS0.z>.5?uN0:(a<-127.5&&uS0.w<.5?vec3(.737,.761,.788):ramp(uS0.x+uS0.y*(a<-127.5?0.:a*.1),uV0,uC0));
- vec3 y=uS1.z>.5?uN1:(b<-127.5&&uS1.w<.5?vec3(.737,.761,.788):ramp(uS1.x+uS1.y*(b<-127.5?0.:b*.1),uV1,uC1));o=vec4(mix(x,y,uT),mix(uS0.z,uS1.z,uT));}`
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);float a,b,q;if(p.y<uRows){q=float(texelFetch(uA,ivec2(p.x,p.y+uRows*uJN),0).r);a=float(texelFetch(uA,ivec2(p.x,p.y+uRows*uJ0),0).r);b=float(texelFetch(uA,ivec2(p.x,p.y+uRows*uJ1),0).r);}
+ else{p.y-=uRows;if(p.x>=uGS.x||p.y>=uGS.y){o=vec4(0.);return;}q=float(texelFetch(uG,ivec2(p.x,p.y+uGS.y*uJN),0).r);a=float(texelFetch(uG,ivec2(p.x,p.y+uGS.y*uJ0),0).r);b=float(texelFetch(uG,ivec2(p.x,p.y+uGS.y*uJ1),0).r);}
+ vec3 x=uS0.z>.5?uN0:(a<-127.5&&uS0.w<.5?vec3(.737,.761,.788):ramp(uS0.x+uS0.y*(a<-127.5?0.:a*.1)+uNW.x*q*.05,uV0,uC0));
+ vec3 y=uS1.z>.5?uN1:(b<-127.5&&uS1.w<.5?vec3(.737,.761,.788):ramp(uS1.x+uS1.y*(b<-127.5?0.:b*.1)+uNW.y*q*.05,uV1,uC1));o=vec4(mix(x,y,uT),mix(uS0.z,uS1.z,uT));}`
 const COL=`uniform sampler2D uP;uniform usampler2D uB;uniform mat4 uM;uniform float uEx,uRel;uniform int uSel;uniform vec3 uSun,uSunC;uniform float uDif;
 vec3 heat(int id){vec3 c=texelFetch(uP,ivec2(id&2047,id>>11),0).rgb;return id==uSel?mix(c,vec3(1.,.93,.55),.55):c;}
 vec2 dim(int id){uvec2 r=texelFetch(uB,ivec2(id&2047,id>>11),0).rg;return vec2(r)*.1;}
@@ -68,7 +68,8 @@ const tex=(f,i,ty,w,hh,dt)=>{const x=gl.createTexture();gl.bindTexture(gl.TEXTUR
   gl.texImage2D(gl.TEXTURE_2D,0,i,w,hh,0,f,ty,dt);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return x}
 async function loadBuildings(url){
  const F=await unzip(url);H=F.h;rows=Math.ceil(H.n/TW)
- const a=new Int8Array(TW*rows*H.years).fill(NOD),d=new Uint16Array(TW*rows*2),TY={u1:Uint8Array,u2:Uint16Array,i1:Int8Array,i2:Int16Array}
+ const a=new Int8Array(TW*rows*(H.years+1)).fill(NOD,0,TW*rows*H.years), // last block = night pattern (City.night), 0.05 C steps
+  d=new Uint16Array(TW*rows*2),TY={u1:Uint8Array,u2:Uint16Array,i1:Int8Array,i2:Int16Array}
  let id0=0,last=performance.now()
  for(const c of H.chunks){let o=F.o+c.off;const p=c.p.map(([ty,n])=>{const x=new TY[ty](F.b,o,n);o+=Math.ceil(x.byteLength/4)*4;return x})
   const [nv,nt,nr,rl,h,z,ar,an,dx,dy,hid,tr]=p,n=c.n,X=new Int16Array(dx.length),Y=new Int16Array(dy.length)
@@ -92,8 +93,8 @@ async function loadBuildings(url){
   gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null)
   chunks.push({x:c.x,y:c.y,hm:c.hm,z:c.z,n,id0,va,rs:nw*6*IX.BYTES_PER_ELEMENT,it:IX===Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,cw,ct,cv,X,Y,h,ar,an,nr,rl:rl.length?rl:null});id0+=n
   if(performance.now()-last>10){await pause();last=performance.now()}}
- texA=tex(gl.RED_INTEGER,gl.R8I,gl.BYTE,TW,rows*H.years,a);texB=tex(gl.RG_INTEGER,gl.RG16UI,gl.UNSIGNED_SHORT,TW,rows,d);map.painter.context.setDirty()
- ready=true;map.triggerRepaint();document.dispatchEvent(new Event('cm:city'))
+ texA=tex(gl.RED_INTEGER,gl.R8I,gl.BYTE,TW,rows*(H.years+1),a);texB=tex(gl.RG_INTEGER,gl.RG16UI,gl.UNSIGNED_SHORT,TW,rows,d);map.painter.context.setDirty()
+ ready=true;nightRows();map.triggerRepaint();document.dispatchEvent(new Event('cm:city'))
 }
 async function loadTrees(url){
  treesState=1;const F=await unzip(url),m=crown(),mb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,mb);gl.bufferData(gl.ARRAY_BUFFER,m.a,gl.STATIC_DRAW);P.mesh=m;const ib=gl.createBuffer();gl.bindVertexArray(null);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.i,gl.STATIC_DRAW)
@@ -102,8 +103,20 @@ async function loadTrees(url){
   for(const [l,o] of [[0,0],[1,12]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,o)}
   buf(new Uint8Array(F.b,F.o+c.off,c.n*8),1,[[2,3,gl.UNSIGNED_SHORT,0],[3,2,gl.UNSIGNED_BYTE,6]],8);gl.bindVertexArray(null);treeCh.push({...c,va})
   if(performance.now()-last>10){await pause();last=performance.now()}}
- const g=F.h.g;P.g=g;P.gt=tex(gl.RED_INTEGER,gl.R8I,gl.BYTE,g.w,g.h*g.n,new Int8Array(F.b,F.o+g.off,g.w*g.h*g.n))
+ const g=F.h.g,ga=new Int8Array(g.w*g.h*(g.n+1));ga.set(new Int8Array(F.b,F.o+g.off,g.w*g.h*g.n));P.g=g;P.gt=tex(gl.RED_INTEGER,gl.R8I,gl.BYTE,g.w,g.h*(g.n+1),ga);nightRows()
  gl.bindBuffer(gl.ARRAY_BUFFER,null);map.painter.context.setDirty();treesState=2;painted=false;map.triggerRepaint()
+}
+// night heat pattern: one value per building (and per crown cell) in the block after the last year
+let nightAt=null
+function nightRows(){
+ if(!nightAt||!ready)return
+ const ll=(x,y)=>new maplibregl.MercatorCoordinate(.5+(H.o[0]+x/H.k)/HR,.5-(H.o[1]+y/H.k)/HR).toLngLat(),q=(x,y)=>{const l=ll(x,y);return Math.max(-120,Math.min(120,Math.round(nightAt(l.lat,l.lng)*20)))}
+ const put=(t,y,w,h,d)=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,w,h,gl.RED_INTEGER,gl.BYTE,d)}
+ if(!P.nA){const d=new Int8Array(TW*rows);for(const c of chunks)for(let i=0;i<c.n;i++){let x=0,y=0;const s=c.cv[i],e=c.cv[i+1];for(let k=s;k<e;k++){x+=c.X[k];y+=c.Y[k]}d[c.id0+i]=q(c.x+x/(e-s)*.05,c.y+y/(e-s)*.05)}
+  put(texA,rows*H.years,TW,rows,d);P.nA=1}
+ if(P.g&&!P.nG){const g=P.g,[x0,y0,x1,y1]=g.b,d=new Int8Array(g.w*g.h);for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++)d[y*g.w+x]=q(x0+(x+.5)/g.w*(x1-x0),y1-(y+.5)/g.h*(y1-y0))
+  put(P.gt,g.h*g.n,g.w,g.h,d);P.nG=1}
+ map.painter.context.setDirty();painted=false;map.triggerRepaint()
 }
 // matrix from chunk-local metres (east, north, up) to clip space
 function local(x,y){const s=1/(H.k*HR),ox=.5+(H.o[0]+x/H.k)/HR,oy=.5-(H.o[1]+y/H.k)/HR,m=mat,o=new Float32Array(16)
@@ -121,7 +134,7 @@ function paint(){const h=rows+(P.g?P.g.h:0),fb=gl.getParameter(gl.FRAMEBUFFER_BI
  if(!texP||P.ph!==h){texP=tex(gl.RGBA,gl.RGBA8,gl.UNSIGNED_BYTE,TW,h,null);P.ph=h;fbo=fbo||gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texP,0)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,TW,h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.SCISSOR_TEST);gl.useProgram(p)
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,P.gt||texA);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texA)
- gl.uniform1i(u.uA,0);gl.uniform1i(u.uG,1);gl.uniform1i(u.uRows,rows);gl.uniform3i(u.uGS,P.g?P.g.w:0,P.g?P.g.h:0,0);gl.uniform1f(u.uT,t);state(u,0,A);state(u,1,B)
+ gl.uniform1i(u.uA,0);gl.uniform1i(u.uG,1);gl.uniform1i(u.uRows,rows);gl.uniform3i(u.uGS,P.g?P.g.w:0,P.g?P.g.h:0,0);gl.uniform1i(u.uJN,H.years);gl.uniform2f(u.uNW,A.n,B.n);gl.uniform1f(u.uT,t);state(u,0,A);state(u,1,B)
  gl.bindVertexArray(P.va);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(...vp);painted=true}
 // colour fades, then the colour texture (used by the drawing below and by the realistic mode, assets/real.js)
 function colours(){if(anim){const x=(performance.now()-anim.t0)/anim.d;t=x>=1?1:x<.5?2*x*x:1-(2-2*x)**2/2;if(x>=1)anim=null;else map.triggerRepaint();painted=false}
@@ -171,8 +184,9 @@ const API=window.City={base:'data/heat3d/',layer,stats,pick,
   get texB(){return texB},get texP(){return texP},get ex(){return ex},get visible(){return visible},get trees(){return trees},get relief(){return relief},get sel(){return sel}},
  init(m){map=m;const sl=m.setLight.bind(m);m.setLight=l=>{API.light(l);return sl(l)}
   loadBuildings(API.base+'buildings.bin').catch(e=>console.warn('buildings',e))},
- // colours: year j on the heat scale / plain colour / live estimate m + k * anomaly on its own scale
- year:(j,d)=>go({j},d),plain:(c,d)=>go({neutral:c},d),live:(m,k,stops,d)=>go({m,k,zero:1,v:stops.filter((_,i)=>i%2===0),c:stops.filter((_,i)=>i%2)},d),
+ night:f=>{nightAt=f;P.nA=P.nG=0;nightRows()}, // f(lat, lon) -> C above the city at night
+ // colours: year j on the heat scale / plain colour / live estimate m + k * anomaly + n * night pattern on its own scale
+ year:(j,d)=>go({j},d),plain:(c,d)=>go({neutral:c},d),live:(m,k,stops,d,n=0)=>go({m,k,n,zero:1,v:stops.filter((_,i)=>i%2===0),c:stops.filter((_,i)=>i%2)},d),
  light(l){const [,az,po]=l.position||[1,200,40],a=az*Math.PI/180,q=po*Math.PI/180,c=l.color&&l.color[0]==='#'?rgb(l.color):[1,1,1]
   sun={d:[Math.sin(a)*Math.sin(q),Math.cos(a)*Math.sin(q),Math.cos(q)],col:c.map(v=>.6+.4*v),dif:Math.min(.46,(l.intensity??.42))};map&&map.triggerRepaint()},
  set height(v){ex=v;map&&map.triggerRepaint()},set visible(v){visible=v;map&&map.triggerRepaint()},set trees(v){trees=v;map&&map.triggerRepaint()},set lite(v){lite=v;map&&map.triggerRepaint()},get lite(){return lite},set relief(v){relief=v;map&&map.triggerRepaint()},
