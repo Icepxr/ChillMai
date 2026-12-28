@@ -150,6 +150,7 @@ addEventListener('hashchange',()=>{if(location.hash==='#live'&&!L.on)document.qu
 // ---------- state + drawing ----------
 let hour=nowHour(),follow=true,playing=0,dragging=false,lastGround=0,lastBld=0,pendT=0,cur=null
 const slider=$('hour')
+L.setHour=h=>{follow=false;stopPlay();setHour(h)};Object.defineProperty(L,'hour',{get:()=>hour})
 function setHour(h,{from='code'}={}){hour=clamp(h,0,23.99);if(from!=='slider')slider.value=hour;draw(false)}
 const busy=()=>!!(playing||dragging)
 function draw(force){
@@ -160,7 +161,7 @@ function draw(force){
   if(force||!busy()||t-lastGround>110){lastGround=t;paintGround(cur)}
   if(force||!busy()||t-lastBld>1200){lastBld=t;paintBuildings(cur);if(!busy())plot()} // each building recolour re-reads every tile: rarely while playing
   clearTimeout(pendT);if(busy())pendT=setTimeout(()=>{paintGround(cur);paintBuildings(cur);card(cur);plot()},300)
-  wind.target(cur);light(hour)
+  wind.target(cur);light(hour);if(isReal())REAL.follow(hour)
  }
  cloudShow();card(cur);clock();chartCursor();hot(cur)
  if(!busy())refreshTap()
@@ -492,7 +493,7 @@ function cloudShow(){
  if(!ready||!map.getLayer('clouds'))return
  const show=L.on&&cloudOn&&nearNow()&&fresh(CL?.time)
  toggle('t-cloud',show)
- map.setPaintProperty('clouds','raster-opacity',show?.68:0)
+ map.setPaintProperty('clouds','raster-opacity',show?(isReal()?.24:.68):0) // thinner over the realistic city: it has its own light
  map.setPaintProperty('cshade','raster-opacity',show&&CL.sun.el>0?.23:0)
  $('t-cloud').title=nearNow()?'เมฆโดยประมาณจาก Himawari':'แสดงเมฆเฉพาะเวลาปัจจุบัน'
 }
@@ -547,7 +548,7 @@ function satLine(){
 function satShow(){
  if(!ready||!map.getLayer('sat'))return
  map.setPaintProperty('sat','raster-opacity',L.on&&satOn&&SAT&&!SAT.fail?.92:0)
- if(L.on)ground.set(satOn?0:base)
+ if(L.on)ground.set(satOn?0:isReal()?base*REAL.heat:base)
  document.querySelector('.lv-legend b').textContent=satOn?'VIIRS วัดจริง °C (ช่อง 1 กม.)':'อุณหภูมิพื้นผิวโดยประมาณ °C'
 }
 $('t-sat').onclick=()=>{satOn=!satOn;toggle('t-sat',satOn);satShow()}
@@ -577,6 +578,7 @@ setOpen(false)
 L.open=setOpen
 
 // ---------- enter / leave live mode ----------
+L.clouds=()=>cloudShow()
 L.enter=()=>{
  if(!ready||!map.getSource('sat'))return // onReady checks the selected tab
  if(L.on)return
@@ -595,7 +597,7 @@ L.exit=()=>{
  $('lvfoot').hidden=$('now').hidden=true;document.querySelector('.lv-legend').hidden=true
  if(playing){cancelAnimationFrame(playing);playing=0;$('lplay').innerHTML=svgI('Play')}
  cancelAnimationFrame(slideRaf);clearTimeout(pendT);wind.stop();popup.remove()
- cloudShow();satShow();ground.set(base)
+ cloudShow();satShow();ground.set(isReal()?base*REAL.heat:base)
  window.HeatScout?.visible?.(false)
 }
 window.showScout=()=>{setExplorer(true);if(!L.on)document.querySelector('.modes .lv-mode')?.click();setTimeout(()=>$('hs-h')?.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}),300)}

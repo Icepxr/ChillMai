@@ -77,17 +77,17 @@ async function loadBuildings(url){
   let nw=0;for(let i=0;i<dx.length;i++)nw+=hid[i>>3]>>(7-(i&7))&1?0:1
   // roof corners first, then four corners per wall; triangles are listed large building to small so a prefix can be drawn
   const N=dx.length+nw*4,D=new ArrayBuffer(N*12),Ds=new Int16Array(D),Du=new Uint32Array(D),Db=new Int8Array(D),IX=N>65535?Uint32Array:Uint16Array,I=new IX(nw*6+tr.length)
-  const put=(o,x,y,id,u,a,b)=>{Ds[o*6]=x;Ds[o*6+1]=y;Du[o*3+1]=id+u*16777216;Db[o*12+8]=a;Db[o*12+9]=b}
+  const put=(o,x,y,id,u,a,b,len=0)=>{Ds[o*6+5]=len;Ds[o*6]=x;Ds[o*6+1]=y;Du[o*3+1]=id+u*16777216;Db[o*12+8]=a;Db[o*12+9]=b}
   const cw=new Uint32Array(n+1),ct=new Uint32Array(n+1),cv=new Uint32Array(n+1);let v=0,w=0,s=0,rp=0,o4=dx.length
   for(let i=0;i<n;i++){const id=id0+i;let left=nv[i],st=v
    for(let r=0;r<nr[i];r++){const m=r<nr[i]-1?rl[rp++]:left;left-=m
     for(let e=0;e<m;e++){const f=st+e,g=st+(e+1)%m;put(f,X[f],Y[f],id,1,0,0);if(hid[f>>3]>>(7-(f&7))&1)continue
-     let a=Y[g]-Y[f],b=X[f]-X[g];const l=Math.hypot(a,b)||1;a=Math.round(a/l*127)||0;b=Math.round(b/l*127)||0;if(!a&&!b)a=1
-     put(o4,X[f],Y[f],id,0,a,b);put(o4+1,X[g],Y[g],id,0,a,b);put(o4+2,X[f],Y[f],id,1,a,b);put(o4+3,X[g],Y[g],id,1,a,b)
+     let a=Y[g]-Y[f],b=X[f]-X[g];const l=Math.hypot(a,b)||1,q=Math.round(l*.5);a=Math.round(a/l*127)||0;b=Math.round(b/l*127)||0;if(!a&&!b)a=1
+     put(o4,X[f],Y[f],id,0,a,b,q);put(o4+1,X[g],Y[g],id,0,a,b,q);put(o4+2,X[f],Y[f],id,1,a,b,q);put(o4+3,X[g],Y[g],id,1,a,b,q)
      I[w++]=o4;I[w++]=o4+1;I[w++]=o4+2;I[w++]=o4+2;I[w++]=o4+1;I[w++]=o4+3;o4+=4}st+=m}
    for(let k=0;k<nt[i]*3;k++,s++)I[nw*6+s]=v+tr[s]
    v+=nv[i];cv[i+1]=v;cw[i+1]=w;ct[i+1]=s}
-  const va=gl.createVertexArray();gl.bindVertexArray(va);buf(D,0,[[0,2,gl.SHORT,0],[1,1,gl.UNSIGNED_INT,4,1],[2,2,gl.BYTE,8]],12)
+  const va=gl.createVertexArray();gl.bindVertexArray(va);buf(D,0,[[0,2,gl.SHORT,0],[1,1,gl.UNSIGNED_INT,4,1],[2,2,gl.BYTE,8],[3,1,gl.UNSIGNED_SHORT,10,1]],12)
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW)
   gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null)
   chunks.push({x:c.x,y:c.y,hm:c.hm,z:c.z,n,id0,va,rs:nw*6*IX.BYTES_PER_ELEMENT,it:IX===Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,cw,ct,cv,X,Y,h,ar,an,nr,rl:rl.length?rl:null});id0+=n
@@ -123,15 +123,19 @@ function paint(){const h=rows+(P.g?P.g.h:0),fb=gl.getParameter(gl.FRAMEBUFFER_BI
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,P.gt||texA);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texA)
  gl.uniform1i(u.uA,0);gl.uniform1i(u.uG,1);gl.uniform1i(u.uRows,rows);gl.uniform3i(u.uGS,P.g?P.g.w:0,P.g?P.g.h:0,0);gl.uniform1f(u.uT,t);state(u,0,A);state(u,1,B)
  gl.bindVertexArray(P.va);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(...vp);painted=true}
+// colour fades, then the colour texture (used by the drawing below and by the realistic mode, assets/real.js)
+function colours(){if(anim){const x=(performance.now()-anim.t0)/anim.d;t=x>=1?1:x<.5?2*x*x:1-(2-2*x)**2/2;if(x>=1)anim=null;else map.triggerRepaint();painted=false}
+ gl.disable(gl.BLEND);gl.disable(gl.STENCIL_TEST);gl.colorMask(true,true,true,true);if(!painted)paint()}
 const stats={walls:0,roofs:0,trees:0,tris:0,calls:0}
 const layer={id:'bld',type:'custom',renderingMode:'3d',
  onAdd(m,g){gl=g;P.b=prog(BV,BF);P.t=prog(TV,RF);P.p=prog(PV,PF);P.va=gl.createVertexArray()},
  render(g,args){mat=args.defaultProjectionData?args.defaultProjectionData.mainMatrix:args
-  Object.assign(stats,{walls:0,roofs:0,trees:0,tris:0,calls:0});if(!visible||!ready)return
-  if(anim){const x=(performance.now()-anim.t0)/anim.d;t=x>=1?1:x<.5?2*x*x:1-(2-2*x)**2/2;if(x>=1)anim=null;else map.triggerRepaint();painted=false}
+  Object.assign(stats,{walls:0,roofs:0,trees:0,tris:0,calls:0});if(!ready)return
+  if(API.real){API.real(gl,mat);gl.bindVertexArray(null);return}
+  if(!visible)return
   const z=map.getZoom(),c=map.getCenter(),mc=maplibregl.MercatorCoordinate.fromLngLat(c),ppm=512*2**z/(HR*H.k),wc=mat[3]*mc.x+mat[7]*mc.y+mat[15]
   const vis=chunks.map(k=>view(k,ppm,wc)).filter(Boolean).sort((p,q)=>p.near-q.near) // near first: hidden pixels are skipped early
-  gl.disable(gl.BLEND);gl.disable(gl.STENCIL_TEST);gl.colorMask(true,true,true,true);if(!painted)paint()
+  colours()
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.colorMask(true,true,true,true);gl.enable(gl.CULL_FACE);gl.frontFace(gl.CCW);gl.cullFace(gl.BACK)
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texB);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texP)
   const min=lite?5:3 // buildings narrower than this many pixels are left out
@@ -160,7 +164,11 @@ function pick(pt){if(!ready||!visible||!mat)return null
    if(dep!=null&&(!best||dep<best.dep)){const id=c.id0+i,nm=H.names[id];best={dep,id,h:c.h[i]/10,area:c.ar[i],a:y_=>{const v=c.an[y_*c.n+i];return v===NOD?null:v/10},name:nm&&nm[0]||'',floors:nm&&nm[1]||0}}}}
  return best}
 function go(s,d=900){if(anim)t=1;A=B;B={...blank,...s};if(d>0){t=0;anim={t0:performance.now(),d}}else{t=1;anim=null}painted=false;map&&map.triggerRepaint()}
+const needTrees=()=>{if(!treesState)loadTrees(API.base+'trees.bin').catch(e=>{treesState=3;console.warn('trees',e)})}
 const API=window.City={base:'data/heat3d/',layer,stats,pick,
+ // what the realistic mode (assets/real.js) needs to draw the same city; City.real = its draw function while it is on
+ real:null,core:{prog,unzip,pause,bis,view,local,colours,needTrees,TW,HR,get map(){return map},get gl(){return gl},get H(){return H},get P(){return P},get chunks(){return chunks},get treeCh(){return treeCh},get rows(){return rows},
+  get texB(){return texB},get texP(){return texP},get ex(){return ex},get visible(){return visible},get trees(){return trees},get relief(){return relief},get sel(){return sel}},
  init(m){map=m;const sl=m.setLight.bind(m);m.setLight=l=>{API.light(l);return sl(l)}
   loadBuildings(API.base+'buildings.bin').catch(e=>console.warn('buildings',e))},
  // colours: year j on the heat scale / plain colour / live estimate m + k * anomaly on its own scale

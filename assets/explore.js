@@ -23,7 +23,7 @@ const map=new maplibregl.Map({container:'map',
  maxBounds:[[B.w-.03,B.s-.025],[B.e+.03,B.n+.025]],dragRotate:true,
  locale:{'GeolocateControl.FindMyLocation':'แสดงตำแหน่งของฉัน (GPS)','GeolocateControl.LocationNotAvailable':'ใช้ตำแหน่งไม่ได้บนอุปกรณ์หรือเบราว์เซอร์นี้'},
  pixelRatio:Math.min(devicePixelRatio||1,1.5),fadeDuration:150, // retina screens draw 1.5x instead of 2x: about 45% fewer pixels per frame
- attributionControl:{compact:true,customAttribution:'Landsat 8/9 (USGS) · Google Open Buildings 2.5D · Overture Maps · Meta/WRI CHM · Sentinel-2 · Copernicus DEM GLO-30 · ERA5-Land · CHIRPS · MODIS · Open-Meteo · NASA GIBS (Himawari-9, NOAA-20 VIIRS) · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}})
+ attributionControl:{compact:true,customAttribution:'Landsat 8/9 (USGS) · Google Open Buildings 2.5D · Overture Maps · Meta/WRI CHM · Contains modified Copernicus Sentinel data 2025–2026 · Copernicus DEM GLO-30 · ERA5-Land · CHIRPS · MODIS · Open-Meteo · NASA GIBS (Himawari-9, NOAA-20 VIIRS) · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}})
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right')
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right')
 const FADE=900,ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2
@@ -112,7 +112,7 @@ map.on('load',()=>{
  map.addLayer({id:'focus-fill',type:'fill',source:'focus',paint:{'fill-color':'#153747','fill-opacity':.08}})
  map.addLayer({id:'focus-line',type:'line',source:'focus',paint:{'line-color':'#153747','line-width':2}})
  map.addLayer(City.layer);City.init(map)
- ground=fader('g1','g2','outline',()=>base)
+ ground=fader('g1','g2','outline',()=>isReal()?base*REAL.heat:base)
  ready=true;themeMap();change(period);set3d(is3d,false);plot();window.onMapReady&&onMapReady();document.dispatchEvent(new Event('cm:ready'))
  document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show') // the (i) button opens the credits; open they cover the footer
 })
@@ -122,7 +122,8 @@ map.on('load',()=>{
 ;(()=>{let dts=[],last=0,step=0,rate=0
  const refresh=()=>{last=0;const d=[];let l=0
   const f=t=>{if(map.isMoving())return;if(l)d.push(t-l);l=t;d.length<12?requestAnimationFrame(f):rate=d.sort((a,b)=>a-b)[6]};requestAnimationFrame(f)}
- const tick=()=>{if(!rate||rate>100||!map.isMoving()){last=0;return}
+ const tick=()=>{if(isReal()){last=0;dts=[];return} // the realistic mode adapts itself (assets/real.js)
+  if(!rate||rate>100||!map.isMoving()){last=0;return}
   const t=performance.now();if(last&&t-last<400)dts.push(t-last);last=t
   if(dts.length<60)return
   const med=dts.sort((a,b)=>a-b)[30];dts=[];if(med<=Math.max(24,1.5*Math.min(rate,34)))return
@@ -162,6 +163,7 @@ const nav=[...document.querySelectorAll('nav button')],cats=[...$('cats').childr
 let pins=[],focusPins=[]
 const clearFocus=()=>{focusPins.forEach(m=>m.remove());focusPins=[];map.getSource('focus')?.setData(empty)}
 const isLive=()=>!!(window.LIVE&&LIVE.on)
+const isReal=()=>!!(window.REAL&&REAL.on)
 function setExplorer(open){
  $('explorer').hidden=!open
  $('explore-toggle').setAttribute('aria-expanded',open)
@@ -315,7 +317,7 @@ $('q').oninput=$('sort').onchange=draw
 cats.forEach((b,i)=>b.onclick=()=>{category=i-1;cats.forEach(el=>el.classList.toggle('on',el===b));draw();fit()})
 $('area').onchange=()=>{$('q').value='';show('browse');fit();draw()}
 $('home').onclick=()=>{show('browse');fit();draw()}
-$('opacity').oninput=e=>{base=e.target.value/100;if(ready)ground.set(base)}
+$('opacity').oninput=e=>{base=e.target.value/100;if(ready)ground.set(isReal()?base*REAL.heat:base)}
 function setLayers(open){
  $('panel').hidden=!open
  $('layers').setAttribute('aria-expanded',open)
@@ -339,7 +341,7 @@ $('roads').onchange=e=>{for(const id of ['road','road-case','path','rail','water
 $('height').oninput=e=>{exaggerate=+e.target.value;$('heightv').textContent=exaggerate;City.height=exaggerate}
 // trees and shade can be switched off to see all of the ground colour
 let treesOn=true;try{treesOn=localStorage.getItem('cm-trees')!=='0'}catch(e){}
-const greenery=()=>{City.trees=treesOn&&is3d;if(ready)map.setLayoutProperty('ushade','visibility',treesOn&&!isLive()&&!City.lite?'visible':'none')}
+const greenery=()=>{City.trees=treesOn&&is3d;if(ready)map.setLayoutProperty('ushade','visibility',treesOn&&!isLive()&&!City.lite&&!isReal()?'visible':'none')}
 $('trees').checked=treesOn
 $('trees').onchange=e=>{treesOn=e.target.checked;try{localStorage.setItem('cm-trees',treesOn?'1':'0')}catch(_){}greenery()}
 // raised ground (Copernicus GLO-30). Switching terrain during a camera animation stalls MapLibre, so wait for the move to end.
